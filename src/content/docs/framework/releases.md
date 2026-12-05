@@ -3,13 +3,13 @@ title: Releases
 description: Published versions of the framework, loaders, and templates.
 ---
 
-The current release line was published on 19 November 2026.
+The current release line was published on 5 December 2026.
 
 | Component                                                                                 | Version | Distribution                               |
 | ----------------------------------------------------------------------------------------- | ------- | ------------------------------------------ |
-| [PluginAbstractions](https://www.nuget.org/packages/Hosihikari.Plugin.Abstractions/2.0.1) | 2.0.1   | NuGet                                      |
-| [PluginManager](https://github.com/HosihikariFramework/PluginManager/releases/tag/v2.0.1) | v2.0.1  | Release archive, NuGet, sei                |
-| [HostingShim](https://github.com/HosihikariFramework/HostingShim/releases/tag/v2.0.1)     | v2.0.1  | Release archive, five carrier targets, sei |
+| [PluginAbstractions](https://www.nuget.org/packages/Hosihikari.Plugin.Abstractions/2.0.2) | 2.0.2   | NuGet                                      |
+| [PluginManager](https://github.com/HosihikariFramework/PluginManager/releases/tag/v2.0.2) | v2.0.2  | Release archive, NuGet, sei                |
+| [HostingShim](https://github.com/HosihikariFramework/HostingShim/releases/tag/v2.0.2)     | v2.0.2  | Release archive, five carrier targets, sei |
 | [C# Loader](https://github.com/HosihikariFramework/CSharpLoader/releases/tag/v2.0.1)      | v2.0.1  | Release archive, sei                       |
 | [F# Loader](https://github.com/HosihikariFramework/FSharpLoader/releases/tag/v2.0.1)      | v2.0.1  | Release archive, sei                       |
 | [RPC Loader](https://github.com/HosihikariFramework/RpcLoader/releases/tag/v2.0.1)        | v2.0.1  | Release archive, sei                       |
@@ -81,7 +81,7 @@ The 1.1.0 line adds to the 1.0 API; existing plugins keep working without change
 .NET packages:
 
 ```bash
-dotnet add package Hosihikari.Plugin.Abstractions --version 2.0.1
+dotnet add package Hosihikari.Plugin.Abstractions --version 2.0.2
 dotnet add package Hosihikari.Plugin.Build --version 1.2.0
 dotnet add package Hosihikari.Testing --version 1.1.0
 dotnet new install Hosihikari.Plugin.Templates::1.1.0
@@ -93,5 +93,5 @@ The [Seiko](/seiko/) index also lists the core and the loaders as seis; Seiko in
 
 ## Compatibility
 
-PluginManager v2.0.1 and HostingShim v2.0.1 use hosting contract version 2.
+PluginManager v2.0.2 and HostingShim v2.0.2 use hosting contract version 3.
 Plugins are built against Hosihikari.Plugin.Abstractions `[2.0.1,3.0.0)` and declare `apiVersion` 3 with manifest `schemaVersion` 1. Every plugin manifest must declare the `hosihikari` dependency. A 1.x package is refused before load; see [Migrate from 1.x to 2.0](/framework/migrate/v2/).

@@ -20,7 +20,7 @@ sk add hosihikari
 
 ```
 resolved 1 sei, deployed 38 file(s)
-  hosihikari 2.0.1 (direct)
+  hosihikari 2.0.2 (direct)
 ```
 
 Files land according to the artifact's layout. For `hosihikari` they go under `plugins/hosihikari/`; Seiko does not interpret what is there. The package manifest `hosihikari.json` is payload, not something Seiko reads.

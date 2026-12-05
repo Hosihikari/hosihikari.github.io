@@ -21,6 +21,8 @@ description: 把插件源码与插件包从 1.x 线搬到 2.0。
 
 投影把绑定命名空间改成了单数（`Hosihikari.Bindings.*` → `Hosihikari.Binding.*`），载体同时升到 Endstone 0.11.16 与 LeviLamina 26.60.9。按旧命名空间写的载体代码与绑定代码会编不过，要跟着改 `using` 与类型名。
 
+已在 2.0.1 的部署按[从 2.0.1 迁到 2.0.2](/zh/framework/migrate/v2-0-2/)搬到当前线。
+
 ## 1. 换掉清单
 
 在包根写 `hosihikari.json`，从源码树删掉 `manifest.json`。如果手上只剩旧清单，跑打包器的 `migrate`：
@@ -114,10 +116,10 @@ hosihikari-pack migrate ./HelloPlugin
 
 ## 3. 重编译
 
-契约包升上去，重新构建。版本直接写 2.0.1——2.0.0 还原不出来，`--version 2.0.0` 会卡在这一步：
+契约包升上去，重新构建。版本直接写 2.0.2——2.0.0 还原不出来，`--version 2.0.0` 会卡在这一步：
 
 ```bash
-dotnet add ./HelloPlugin/HelloPlugin.csproj package Hosihikari.Plugin.Abstractions --version 2.0.1
+dotnet add ./HelloPlugin/HelloPlugin.csproj package Hosihikari.Plugin.Abstractions --version 2.0.2
 dotnet build ./HelloPlugin/HelloPlugin.csproj
 ```
 
