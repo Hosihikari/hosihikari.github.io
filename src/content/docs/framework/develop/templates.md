@@ -22,7 +22,7 @@ The published template is still 1.1.0: it pins the 1.x contract, its hooks are t
 
 ```bash
 cd MyPlugin
-dotnet add package Hosihikari.Plugin.Abstractions --version 2.0.1
+dotnet add package Hosihikari.Plugin.Abstractions --version 2.0.2
 dotnet add package Hosihikari.Plugin.Build --version 1.2.0
 dotnet build -t:PackPlugin
 ```

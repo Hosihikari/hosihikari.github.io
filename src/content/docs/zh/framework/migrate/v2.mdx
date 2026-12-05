@@ -21,6 +21,20 @@ description: 把插件源码与插件包从 1.x 线搬到 2.0。
 
 投影把绑定命名空间改成了单数（`Hosihikari.Bindings.*` → `Hosihikari.Binding.*`），载体同时升到 Endstone 0.11.16 与 LeviLamina 26.60.9。按旧命名空间写的载体代码与绑定代码会编不过，要跟着改 `using` 与类型名。
 
+## 若你已在 2.0.1
+
+2.0.2 把入口契约抬到版本 3。契约版本不同的核心与载体会互拒：`StartRuntime` 返回 -3，载体把它报成 `0xFFFFFFFD`。先升核心，再升载体。加载器与插件包都不用动。
+
+载体现在在宿主启用时调用新增的 `CarrierEnabled` 入口，由核心发信号；能力闸门收到信号即开，不再靠 50 毫秒轮询。这是载体内部改动。
+
+LeviLamina 载体移到 26.60.12 与 BDS 1.26.60.6。
+
+玩家来源的命令发送者现在从 `Sender.Player` 取到玩家；非玩家 Actor 来源经 `TryAsPlayer` 投影为 null。2.0.1 里 `Sender.Player` 恒为 null。
+
+聊天改写投递给发送者本人并取消原包：发送者看到新文本，其他玩家看到原文。2.0.1 会整个丢掉改写。
+
+同一个 `CommandOutput` 上两次 Reply 不再崩溃。
+
 ## 1. 换掉清单
 
 在包根写 `hosihikari.json`，从源码树删掉 `manifest.json`。如果手上只剩旧清单，跑打包器的 `migrate`：
@@ -114,10 +128,10 @@ hosihikari-pack migrate ./HelloPlugin
 
 ## 3. 重编译
 
-契约包升上去，重新构建。版本直接写 2.0.1——2.0.0 还原不出来，`--version 2.0.0` 会卡在这一步：
+契约包升上去，重新构建。版本直接写 2.0.2——2.0.0 还原不出来，`--version 2.0.0` 会卡在这一步：
 
 ```bash
-dotnet add ./HelloPlugin/HelloPlugin.csproj package Hosihikari.Plugin.Abstractions --version 2.0.1
+dotnet add ./HelloPlugin/HelloPlugin.csproj package Hosihikari.Plugin.Abstractions --version 2.0.2
 dotnet build ./HelloPlugin/HelloPlugin.csproj
 ```
 

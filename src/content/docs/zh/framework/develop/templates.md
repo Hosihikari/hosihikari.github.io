@@ -22,7 +22,7 @@ dotnet new hosihikari-plugin-fsharp -n MyPlugin   # F#
 
 ```bash
 cd MyPlugin
-dotnet add package Hosihikari.Plugin.Abstractions --version 2.0.1
+dotnet add package Hosihikari.Plugin.Abstractions --version 2.0.2
 dotnet add package Hosihikari.Plugin.Build --version 1.2.0
 dotnet build -t:PackPlugin
 ```

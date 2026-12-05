@@ -21,6 +21,20 @@ Once on 2.0.1, prefer the `preserve` field over hand-editing deployed files. It 
 
 The projection singularised its binding namespaces (`Hosihikari.Bindings.*` → `Hosihikari.Binding.*`), and the carriers moved to Endstone 0.11.16 and LeviLamina 26.60.9. Carrier and binding code written against the old namespaces stops compiling until the `using` and type names follow the new spelling.
 
+## If you are on 2.0.1
+
+2.0.2 moves the hosting contract to version 3. A core and a carrier on different contract versions refuse each other: `StartRuntime` returns -3, which the carrier reports as `0xFFFFFFFD`. Update the core first and the carriers after. Loaders and plugin packages need no change.
+
+The carriers now call a new `CarrierEnabled` entry when their host enables them, and the core signals it; the capability gate opens on the signal instead of a 50 ms polling loop. The change is carrier-internal.
+
+The LeviLamina carrier moves to 26.60.12 and BDS 1.26.60.6.
+
+A command sender from a player origin now yields the player from `Sender.Player`; a non-player actor origin projects null through `TryAsPlayer`. In 2.0.1, `Sender.Player` was always null.
+
+A chat rewrite is delivered to the sender and the original packet is cancelled: the sender sees the new text, other players keep the original. 2.0.1 dropped the rewrite entirely.
+
+Two replies on one `CommandOutput` no longer crash.
+
 ## 1. Replace the manifest
 
 Author `hosihikari.json` at the package root and delete `manifest.json` from the source tree. If you only have the old manifest, run the packer's `migrate`:
@@ -114,10 +128,10 @@ A cancelled `OnDisable` or `OnUnload` hook keeps running in the background. Rele
 
 ## 3. Recompile
 
-Update the contract package and rebuild. The version goes straight to 2.0.1 — 2.0.0 does not restore, so `--version 2.0.0` would stop you here:
+Update the contract package and rebuild. The version goes straight to 2.0.2 — 2.0.0 does not restore, so `--version 2.0.0` would stop you here:
 
 ```bash
-dotnet add ./HelloPlugin/HelloPlugin.csproj package Hosihikari.Plugin.Abstractions --version 2.0.1
+dotnet add ./HelloPlugin/HelloPlugin.csproj package Hosihikari.Plugin.Abstractions --version 2.0.2
 dotnet build ./HelloPlugin/HelloPlugin.csproj
 ```
 
