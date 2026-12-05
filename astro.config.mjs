@@ -33,6 +33,7 @@ const frameworkRoutes = [
   "embed/lifecycle",
   "embed/events-and-callbacks",
   "migrate/v2",
+  "migrate/v2-0-2",
   "releases",
 ];
 
@@ -280,6 +281,11 @@ export default defineConfig({
                   label: "From 1.x to 2.0",
                   translations: { "zh-CN": "从 1.x 迁到 2.0" },
                   slug: "framework/migrate/v2",
+                },
+                {
+                  label: "From 2.0.1 to 2.0.2",
+                  translations: { "zh-CN": "从 2.0.1 迁到 2.0.2" },
+                  slug: "framework/migrate/v2-0-2",
                 },
               ],
             },

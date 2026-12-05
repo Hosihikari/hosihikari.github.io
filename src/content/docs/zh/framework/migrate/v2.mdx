@@ -21,19 +21,7 @@ description: 把插件源码与插件包从 1.x 线搬到 2.0。
 
 投影把绑定命名空间改成了单数（`Hosihikari.Bindings.*` → `Hosihikari.Binding.*`），载体同时升到 Endstone 0.11.16 与 LeviLamina 26.60.9。按旧命名空间写的载体代码与绑定代码会编不过，要跟着改 `using` 与类型名。
 
-## 若你已在 2.0.1
-
-2.0.2 把入口契约抬到版本 3。契约版本不同的核心与载体会互拒：`StartRuntime` 返回 -3，载体把它报成 `0xFFFFFFFD`。先升核心，再升载体。加载器与插件包都不用动。
-
-载体现在在宿主启用时调用新增的 `CarrierEnabled` 入口，由核心发信号；能力闸门收到信号即开，不再靠 50 毫秒轮询。这是载体内部改动。
-
-LeviLamina 载体移到 26.60.12 与 BDS 1.26.60.6。
-
-玩家来源的命令发送者现在从 `Sender.Player` 取到玩家；非玩家 Actor 来源经 `TryAsPlayer` 投影为 null。2.0.1 里 `Sender.Player` 恒为 null。
-
-聊天改写投递给发送者本人并取消原包：发送者看到新文本，其他玩家看到原文。2.0.1 会整个丢掉改写。
-
-同一个 `CommandOutput` 上两次 Reply 不再崩溃。
+已在 2.0.1 的部署按[从 2.0.1 迁到 2.0.2](/zh/framework/migrate/v2-0-2/)搬到当前线。
 
 ## 1. 换掉清单
 

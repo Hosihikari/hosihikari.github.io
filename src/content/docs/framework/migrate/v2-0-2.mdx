@@ -1,0 +1,24 @@
+---
+title: Migrate from 2.0.1 to 2.0.2
+description: Move a 2.0.1 install to hosting contract version 3.
+---
+
+2.0.2 moves the hosting contract to version 3. A core and a carrier on different contract versions refuse each other: `StartRuntime` returns -3, which the carrier reports as `0xFFFFFFFD`. Update the core first and the carriers after. Loader and plugin packages need no change.
+
+The carriers now call a new `CarrierEnabled` entry when their host enables them, and the core signals it; the capability gate opens on the signal instead of a 50 ms polling loop. The change is carrier-internal.
+
+The LeviLamina carrier moves to 26.60.12 and BDS 1.26.60.6.
+
+A command sender from a player origin now yields the player from `Sender.Player`; a non-player actor origin projects null through `TryAsPlayer`. In 2.0.1, `Sender.Player` was always null.
+
+A chat rewrite is delivered to the sender and the original packet is cancelled: the sender sees the new text, other players keep the original. 2.0.1 dropped the rewrite entirely.
+
+Two replies on one `CommandOutput` no longer crash.
+
+## Steps
+
+1. Replace the core archive with `hosihikari-core-2.0.2.zip`.
+2. Replace the carrier archive for your platform with its 2.0.2 build.
+3. Restart the server.
+
+With Seiko, add the matching `hosihikari-hosting-*` bundle at 2.0.2; its declared dependency installs the core 2.0.2 first, and the bundle selects the carrier for the platform.
