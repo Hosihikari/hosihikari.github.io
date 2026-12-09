@@ -404,6 +404,10 @@ header.header {
   opacity: 0.75;
 }
 
+.mascot-stage--trimmed .mascot-credit {
+  margin-top: 0.4rem;
+}
+
 @keyframes mascot-twinkle {
   0%,
   100% {
