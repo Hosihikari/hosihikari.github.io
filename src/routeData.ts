@@ -20,7 +20,8 @@ export const onRequest = defineRouteMiddleware((context) => {
 
   const currentSection = route.sidebar.find(containsCurrentPage);
   if (currentSection?.type === "group") {
-    // Keep the section's own label for context; drop every sibling section.
-    route.sidebar = [currentSection];
+    // Show the section's entries directly so there is no redundant
+    // collapsible root node above them.
+    route.sidebar = currentSection.entries;
   }
 });
