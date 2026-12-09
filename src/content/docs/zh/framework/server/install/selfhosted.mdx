@@ -53,7 +53,7 @@ chmod +x hosihikari-server
 
 ## 这里的插件包
 
-`plugins/` 下的每个插件都在服务端启动前加载并启用。目前没有运行期启停：现在停用一个插件就是把它的包移出 `plugins/` 再重启。插件管理命令——启用、停用、装载、卸载——计划基于投影的命令 MCAPI 与插件管理器 API 实现；落地后这一页会更新。
+`plugins/` 下的每个插件都在服务端启动前加载并启用。`hosihikari` 操作员命令（list、enable、disable、load、unload、reload）随[自持态 Windows 载体](/zh/framework/server/install/selfhosted-windows/#运行期管理插件)发布；Linux 上现在停用一个插件仍是把包移出 `plugins/` 再重启。Linux 的命令面等它的 Bedrock 垫片进 CI 之后跟进。
 
 预编译程序集插件开箱即用。源码插件也能跑：把对应的加载器 Release 归档（[C#](/zh/framework/develop/authoring-csharp/) 或 [F#](/zh/framework/develop/authoring-fsharp/)）和载体一起装上，父级态怎么装，这里就怎么装。
 
