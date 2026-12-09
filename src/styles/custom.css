@@ -26,6 +26,9 @@
   --sl-color-accent-low: oklch(92.863% 0.036 332.889);
   --sl-color-accent-high: var(--hf-magenta-deep);
   --sl-color-text-accent: var(--hf-magenta);
+
+  --pagefind-ui-border-radius: 0;
+  --pagefind-ui-image-border-radius: 0;
 }
 
 /* 浅色 */
@@ -81,17 +84,6 @@
   --hf-code-border: oklch(80.399% 0.119 318.829 / 0.24);
 }
 
-/* 直角 */
-.sl-link-button,
-.card,
-button[data-open-modal],
-.expressive-code .frame,
-.expressive-code pre,
-code,
-:where(.sl-markdown-content) :where(blockquote, table) {
-  border-radius: 0;
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
@@ -100,6 +92,44 @@ body {
 ::selection {
   background: color-mix(in oklab, var(--hf-magenta) 28%, transparent);
   color: var(--foreground);
+}
+
+/* 方角：Starlight 自带的圆角全部清零 */
+
+.sl-link-button,
+.sl-badge,
+.sl-link-card,
+.card,
+.card .icon,
+code,
+.pagination-links a,
+.sidebar a,
+nav[aria-labelledby="starlight__on-this-page"] a,
+nav[aria-labelledby="starlight__on-this-page--mobile"] a,
+nav[aria-labelledby="starlight__on-this-page--mobile"] .toggle,
+site-search dialog,
+site-search button[data-open-modal],
+site-search button[data-open-modal] > kbd,
+button[popovertarget="starlight__sidebar"] {
+  border-radius: 0;
+}
+
+.sl-steps > li::before {
+  border-radius: 0;
+}
+
+starlight-file-tree .highlight {
+  border-radius: 0;
+}
+
+/* 代码框的圆角是「设定值 + 边框宽度」，抵消边框才真正是 0。 */
+.expressive-code {
+  --ec-brdRad: -1px;
+  --ec-frm-edTabBrdRad: -1px;
+}
+
+#starlight__search {
+  --sl-search-corners: 0;
 }
 
 /* 顶栏 */
@@ -170,7 +200,6 @@ header.header {
   padding: clamp(1.5rem, 4vw, 4rem);
   margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
   border: 1px solid var(--hf-border);
-  border-radius: 0;
   background:
     radial-gradient(
       44% 54% at 80% 28%,
@@ -369,7 +398,6 @@ header.header {
   gap: 0.25rem;
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--hf-code-border);
-  border-radius: 0;
   background: color-mix(in oklab, var(--hf-paper) 84%, transparent);
   box-shadow: 0 18px 30px -18px oklch(29.972% 0.091 340.98 / 0.35);
   backdrop-filter: blur(10px);
@@ -430,7 +458,6 @@ header.header {
 
 .card {
   border: 1px solid color-mix(in oklab, var(--hf-magenta) 13%, transparent);
-  border-radius: 0;
   background: color-mix(in oklab, var(--hf-paper) 80%, var(--hf-lilac));
   box-shadow: 0 14px 30px -26px color-mix(in oklab, var(--hf-magenta-deep) 45%, transparent);
   transition:
@@ -452,7 +479,6 @@ header.header {
 
 .card .icon {
   border: 0;
-  border-radius: 0;
   background: var(--sl-color-accent-low);
   color: var(--sl-color-accent);
 }
