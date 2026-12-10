@@ -49,9 +49,24 @@ The launcher starts `bedrock_server.exe` from the same folder, so run it from th
 
 ## Plugin packages here
 
-Every plugin under `plugins/` loads and enables before the server starts. There is no runtime enable or disable yet: to stop using a plugin today, move its package out of `plugins/` and restart. Plugin management commands are planned on top of the projection's command MCAPI and the plugin manager API.
+Every plugin under `plugins/` loads and enables before the server starts.
 
 Source plugins work too: install the matching loader release archive ([C#](/framework/develop/authoring-csharp/) or [F#](/framework/develop/authoring-fsharp/)) alongside the carrier.
+
+## Managing plugins at run time
+
+The `hosihikari` command manages the plugin set from the server console; administrators can run it too. The name is the package directory under `plugins/`.
+
+| Command                    | What it does                                                                 |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `hosihikari list`          | One line per plugin: name, version, state, enabled or disabled, plugin or loader. |
+| `hosihikari enable <name>` | Enable a loaded plugin.                                                      |
+| `hosihikari disable <name>`| Disable a plugin; its subscriptions and timers stay until unload.            |
+| `hosihikari load <name>`   | Load `plugins/<name>/`; loading does not enable it.                          |
+| `hosihikari unload <name>` | Disable and unload; refused while another plugin depends on it or when it is a loader. |
+| `hosihikari reload <name>` | Disable, unload, load and enable in one step; stops at the first failure.    |
+
+Loaders stay pinned until restart. Unload waits for reclamation on the server thread, so the server pauses until the unload returns. `hosihikari` is a reserved command name; a plugin that registers it later replaces the handler.
 
 ## Verify
 

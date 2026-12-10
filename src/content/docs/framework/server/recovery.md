@@ -53,11 +53,11 @@ When the server will not start and you do not know which plugin is responsible, 
 4. Move packages back in halves, restarting between rounds, until the server fails. The last batch contains the culprit.
 5. Leave the culprit out and report it.
 
-Removing the parent loader along with the plugins cannot tell you anything: without a parent there is nothing to activate the framework, and the server fails for a reason that has nothing to do with the plugins. This works on every carrier. Self-hosted has no runtime enable or disable yet, so a restart per round is required there too — the same procedure applies.
+Removing the parent loader along with the plugins cannot tell you anything: without a parent there is nothing to activate the framework, and the server fails for a reason that has nothing to do with the plugins. This works on every carrier. Self-hosted Windows can also disable and unload packages at runtime through `hosihikari`, but binary-search by moving packages keeps working where the command is unavailable (Linux today).
 
 ## A plugin will not unload
 
-Unload is verified: the framework asks the loader to confirm the assembly load context was reclaimed, and waits up to 30 seconds by default. If the wait times out, the unload is recorded as a failure and the plugin stays in the `Detached` slot — it is not reported as gone. Common causes are static state, live threads, and references the plugin kept in `OnUnload`. See [Plugin packages](/framework/develop/plugin-package/).
+Unload is verified: the framework asks the loader to confirm the assembly load context was reclaimed, and waits up to 30 seconds by default. If the wait times out, the unload is recorded as a failure and the plugin stays in the `Detached` slot — it is not reported as gone. Asking again re-verifies; on self-hosted Windows that is another `hosihikari unload <name>`. Common causes are static state, live threads, and references the plugin kept in `OnUnload`. See [Plugin packages](/framework/develop/plugin-package/).
 
 ## What to include in a report
 

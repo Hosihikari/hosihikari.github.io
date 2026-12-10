@@ -49,9 +49,24 @@ sk add hosihikari-hosting-selfhosted
 
 ## 这里的插件包
 
-`plugins/` 下的每个插件都在服务端启动前加载并启用。目前没有运行期启停：现在停用一个插件就是把它的包移出 `plugins/` 再重启。插件管理命令计划基于投影的命令 MCAPI 与插件管理器 API 实现。
+`plugins/` 下的每个插件都在服务端启动前加载并启用。
 
 源码插件也能跑：把对应的加载器 Release 归档（[C#](/zh/framework/develop/authoring-csharp/) 或 [F#](/zh/framework/develop/authoring-fsharp/)）和载体一起装上。
+
+## 运行期管理插件
+
+`hosihikari` 命令在服务端控制台管理插件集，管理员也能跑。名字是 `plugins/` 下的包目录。
+
+| 命令                        | 作用                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| `hosihikari list`           | 一行一个插件：名字、版本、状态、启用与否、插件还是加载器。                   |
+| `hosihikari enable <名字>`  | 启用一个已装载的插件。                                                       |
+| `hosihikari disable <名字>` | 停用插件；订阅与定时器留到卸载时才收回。                                     |
+| `hosihikari load <名字>`    | 装载 `plugins/<名字>/`；装载不会自动启用。                                   |
+| `hosihikari unload <名字>`  | 停用并卸载；有其它插件依赖、或是加载器包时被拒。                             |
+| `hosihikari reload <名字>`  | 停用、卸载、装载、一步步启用；停在哪一步就如实回报。                         |
+
+加载器钉到重启。卸载在服务端线程上等回收，返回之前服务端会停一拍。`hosihikari` 是保留命令名；插件之后再注册同名会换掉处理器。
 
 ## 验证
 
