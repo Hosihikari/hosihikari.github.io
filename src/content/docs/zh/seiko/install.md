@@ -3,15 +3,13 @@ title: 安装 Seiko
 description: 安装 sk 与 seiko-mcp，校验下载，并升级或卸载。
 ---
 
-Seiko 发布两个 NativeAOT 二进制：CLI `sk` 与 MCP server `seiko-mcp`。两者都不需要 .NET 运行时。
+Seiko 发布两个二进制：CLI `sk` 与 MCP server `seiko-mcp`。
 
 ## 要求
 
 - Windows x64、arm64 或 x86。
 - Linux x64 或 arm64，支持 glibc（Ubuntu 22.04 及以上）与 musl；Linux arm 仅支持 glibc。
 - macOS x64 或 arm64。
-
-二进制未做代码签名。在 macOS 或 Windows 上手动下载可能触发 Gatekeeper 或 SmartScreen；推荐用安装器直接使用 Release 资产。
 
 ## 安装
 

@@ -3,15 +3,13 @@ title: Installing Seiko
 description: Install sk and seiko-mcp, verify the download, and upgrade or remove them.
 ---
 
-Seiko ships as two NativeAOT binaries: `sk`, the CLI, and `seiko-mcp`, the MCP server. Neither needs a .NET runtime.
+Seiko ships as two binaries: `sk`, the CLI, and `seiko-mcp`, the MCP server.
 
 ## Requirements
 
 - Windows x64, arm64, or x86.
 - Linux x64 or arm64 on glibc (Ubuntu 22.04 or newer) or musl; Linux arm on glibc.
 - macOS x64 or arm64.
-
-The binaries are not code-signed. A browser download on macOS or Windows may trigger Gatekeeper or SmartScreen; the installer uses the release assets directly and is the recommended path.
 
 ## Install
 
