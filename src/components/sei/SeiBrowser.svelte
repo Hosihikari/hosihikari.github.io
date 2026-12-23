@@ -324,7 +324,8 @@
   }
 
   function commandFor(name, version) {
-    return version ? `sk add ${name}@${version}` : `sk add ${name}`;
+    // A bare version means "or newer"; brackets pin it exactly.
+    return version ? `sk add ${name}@[${version}]` : `sk add ${name}`;
   }
 
   function copy(text, key) {
