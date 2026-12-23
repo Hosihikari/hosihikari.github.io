@@ -9,7 +9,7 @@ C# 跑在 CLR 上，所以 `Hosihikari.PluginLoader.CSharp` 在装载时用 Rosl
 
 按服务端选 HostingShim 变体（见[选择载体](/zh/framework/server/carriers/)）；下面以 LeviLamina 为例：
 
-把 LeviLamina 载体归档、`hosihikari-core-<版本>.zip` 与 `hosihikari-csharp-<版本>.zip` 解压到服务端根目录。用 Seiko 时，`sk add hosihikari-csharp` 会连同插件管理器一起装好。
+把 LeviLamina 载体归档、`hosihikari-core-<版本>.sei` 与 `hosihikari-csharp-<版本>.sei` 解压到服务端根目录（`tar -xzf <归档>.sei -C <服务端根目录>`）。用 Seiko 时，`sk add hosihikari-csharp` 会连同插件管理器一起装好。
 
 [C# 模板](/zh/framework/develop/templates/)是一份可以复制、改名的完整插件包。
 

@@ -13,7 +13,7 @@ RpcLoader is the official out-of-process loader. It runs plugins in a child proc
 
 Pick the HostingShim variant for the server (see [Choosing a carrier](/framework/server/carriers/)); the examples below use LeviLamina:
 
-Extract the LeviLamina carrier archive, `hosihikari-core-<version>.zip`, and `hosihikari-rpc-<version>.zip` into the server root. With Seiko, `sk add hosihikari-rpc` installs the loader and the plugin manager.
+Extract the LeviLamina carrier archive, `hosihikari-core-<version>.sei`, and `hosihikari-rpc-<version>.sei` into the server root (`tar -xzf <archive>.sei -C <server root>`). With Seiko, `sk add hosihikari-rpc` installs the loader and the plugin manager.
 
 The [RPC templates](/framework/develop/templates/) cover Node.js/TypeScript, Python, and Kotlin/JVM.
 

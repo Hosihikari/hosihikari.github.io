@@ -29,7 +29,7 @@ Local files added with `sk add <path>` are copied into `origin/<name>-<sha>.sei`
 
 Downloads use a global request budget (`--jobs`, default 4), retries with backoff, and Range chunks for large files when the server supports them. An interrupted download resumes from `.partial` on the next run.
 
-Seiko extracts zip artifacts. The store is content-addressed, so an artifact that changes upstream is a different store entry. If a digest record or payload file is missing or corrupt, `sk sync` replaces the artifact under its lock and downloads it again; `sk cache verify` only reports.
+Seiko extracts tar and zip artifacts, detected from their bytes. The store is content-addressed, so an artifact that changes upstream is a different store entry. If a digest record or payload file is missing or corrupt, `sk sync` replaces the artifact under its lock and downloads it again; `sk cache verify` only reports.
 
 Extraction is bounded: at most 100,000 entries, 1 GiB per entry, and 4 GiB in total. Artifacts that exceed a limit are rejected and their temporary files are removed.
 

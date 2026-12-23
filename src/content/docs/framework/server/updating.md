@@ -3,7 +3,7 @@ title: Updating and rolling back
 description: Move to a new release, and get back if it goes wrong.
 ---
 
-Pieces update independently: the carrier, the plugin manager, the loaders, and the plugin packages. Each is a release archive extracted into the server root. Keep the release tags you installed; the framework does not write a lock file.
+Pieces update independently: the carrier, the plugin manager, the loaders, and the plugin packages. Each is a tar+gzip `.sei` release archive extracted into the server root. Keep the release tags you installed; the framework does not write a lock file.
 
 ## Check what you have
 
@@ -16,10 +16,10 @@ The version of each piece is the release tag you downloaded. Record them before 
 
 ## Update
 
-Stop the server, then download the new archives and extract them over the server root, replacing the old files:
+Stop the server, then download the new tar+gzip `.sei` archives and extract them over the server root (`tar -xzf <archive>.sei -C <server root>`), replacing the old files:
 
-- `hosihikari-<carrier>-<platform>-x64.zip` from the [HostingShim releases](https://github.com/HosihikariFramework/HostingShim/releases),
-- `hosihikari-core-<version>.zip` from the [Core releases](https://github.com/HosihikariFramework/PluginManager/releases),
+- `hosihikari-<carrier>-<platform>-x64.sei` from the [HostingShim releases](https://github.com/HosihikariFramework/HostingShim/releases),
+- `hosihikari-core-<version>.sei` from the [Core releases](https://github.com/HosihikariFramework/PluginManager/releases),
 - the loader archives from their own releases.
 
 Restart and confirm the log shows the framework taking over.
