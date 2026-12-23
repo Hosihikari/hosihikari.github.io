@@ -196,8 +196,8 @@
 
   $effect(() => {
     if (!route || status !== 'ready') return;
-    const cached = details[route];
-    if (!cached || cached.status === 'error') void loadDetail(route);
+    // Only an uncached entry is fetched automatically; a failed one waits for Retry.
+    if (!details[route]) void loadDetail(route);
   });
 
   $effect(() => {
