@@ -61,7 +61,7 @@ Seiko 把编辑视为用户状态：`--adopt` 保留并记录为已接管，`--f
       state.json
       lock.json
   installed/
-    hosihikari/1.2.0/sei.json
+    hello-seiko/1.2.0/sei.json
 ```
 
 `sk rollback` 恢复上一代；`sk rollback --to <n>` 恢复指定代。回滚只恢复目标代：被接管的文件按该代保存的内容恢复，目标代没有的文件会被删除；目标代缺少状态或接管快照摘要不符时，回滚在改动环境前失败。目标代的构件缺失或损坏时，回滚会从配置的源重新下载（支持 `--proxy`）。`sk cache clean` 会保留被保留代引用的构件。

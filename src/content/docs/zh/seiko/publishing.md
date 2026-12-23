@@ -10,12 +10,12 @@ sei 是一个 zip，根部有 `sei.json`，其余是载荷。发布就是把 zip
 ```
 hello-seiko.zip
   sei.json
-  plugins/hello-seiko/hosihikari.json
-  plugins/hello-seiko/main.cs
-  plugins/hello-seiko/start.sh
+  bin/hello-seiko
+  share/hello-seiko/hello.json
+  share/hello-seiko/greeting.txt
 ```
 
-zip 根只能有一个 `sei.json`。其余都是载荷；路径相对安装根部署，所以载荷路径 `plugins/hello-seiko/hosihikari.json` 会变成 `<root>/plugins/hello-seiko/hosihikari.json`。Seiko 不读清单；它属于加载插件的运行时。星光框架的插件包契约见[插件包与清单](/zh/framework/develop/plugin-package/)。
+zip 根只能有一个 `sei.json`。其余都是载荷；路径相对安装根部署，所以载荷路径 `share/hello-seiko/greeting.txt` 会变成 `<root>/share/hello-seiko/greeting.txt`。Seiko 不解释那里的内容；文件意味着什么，由读取它们的程序决定。
 
 构件有硬上限：最多 100,000 个条目、单文件 1 GiB、总计 4 GiB。
 
@@ -26,7 +26,7 @@ zip 根只能有一个 `sei.json`。其余都是载荷；路径相对安装根�
   "schemaVersion": 2,
   "name": "hello-seiko",
   "version": "1.0.0",
-  "dependencies": [{ "name": "hosihikari", "version": "[1.1.0,1.2.0)" }],
+  "dependencies": [{ "name": "example-lib", "version": "[1.0.0,2.0.0)" }],
   "prerequisites": [],
   "optionalPeers": [],
   "conflicts": [],
@@ -37,7 +37,7 @@ zip 根只能有一个 `sei.json`。其余都是载荷；路径相对安装根�
     "optionalPeers": [],
     "conflicts": [],
     "layout": "root",
-    "modes": { "plugins/hello-seiko/start.sh": "0755" }
+    "modes": { "bin/hello-seiko": "0755" }
   }
 }
 ```
@@ -109,7 +109,7 @@ zip 根只能有一个 `sei.json`。其余都是载荷；路径相对安装根�
 ```json
 {
   "version": "1.0.0",
-  "dependencies": [{ "name": "hosihikari", "version": "[1.1.0,1.2.0)" }],
+  "dependencies": [{ "name": "example-lib", "version": "[1.0.0,2.0.0)" }],
   "prerequisites": [],
   "optionalPeers": [],
   "conflicts": [],
@@ -121,7 +121,7 @@ zip 根只能有一个 `sei.json`。其余都是载荷；路径相对安装根�
       "optionalPeers": [],
       "conflicts": [],
       "layout": "root",
-      "modes": { "plugins/hello-seiko/start.sh": "0755" },
+      "modes": { "bin/hello-seiko": "0755" },
       "source": {
         "url": "https://github.com/example/hello-seiko/releases/download/v1.0.0/hello-seiko.zip",
         "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",

@@ -11,19 +11,19 @@ An install root is a directory with `seiko.conf`. Everything Seiko deploys stays
 mkdir my-root
 cd my-root
 sk init
-sk add hosihikari
+sk add hello-seiko
 ```
 
 `sk init` writes a minimal `seiko.conf` with the required `schemaVersion`, the official index as source `official`, and an empty `sei` list. It does not resolve or install anything.
 
-`sk add hosihikari` adds a direct declaration and syncs immediately:
+`sk add hello-seiko` adds a direct declaration and syncs immediately:
 
 ```
-resolved 1 sei, deployed 38 file(s)
-  hosihikari 2.0.2 (direct)
+resolved 1 sei, deployed 3 file(s)
+  hello-seiko 1.2.0 (direct)
 ```
 
-Files land according to the artifact's layout. For `hosihikari` they go under `plugins/hosihikari/`; Seiko does not interpret what is there. The package manifest `hosihikari.json` is payload, not something Seiko reads.
+Files land according to the artifact's layout. For `hello-seiko` they go under `bin/` and `share/hello-seiko/`; Seiko does not interpret what is there. The package's own `hello.json` is payload, not something Seiko reads.
 
 ## Find the root
 
@@ -33,9 +33,9 @@ Most commands accept `--root <path>`. Without it, `sk` walks up from the current
 
 ```bash
 sk list                 # installed sei from the lock
-sk why hosihikari       # why it is in the graph
+sk why hello-seiko      # why it is in the graph
 sk outdated             # newer versions in range and overall
-sk info hosihikari      # versions, dependencies, artifact count
+sk info hello-seiko     # versions, dependencies, artifact count
 ```
 
 `sk list` reads `seiko.lock.json`, not the configuration, so it also works after the declaration has drifted.
@@ -65,7 +65,7 @@ A path installs that file directly, pinned by its digest; write `./x.sei` when a
 sk add hello-seiko@1.2.0           # direct declaration, range 1.2.0 or newer
 sk remove hello-seiko              # remove the declaration and sync
 sk update                          # update all direct declarations within their ranges
-sk update hosihikari --latest      # pin the direct range to the latest version
+sk update hello-seiko --latest     # pin the direct range to the latest version
 sk rollback                        # restore the previous generation
 sk rollback --to 1                 # restore a specific generation
 ```
