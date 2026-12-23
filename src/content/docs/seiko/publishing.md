@@ -138,7 +138,7 @@ The index keeps one file per name. A version entry looks like this:
 
 The official index is [Hosihikari/SeiIndex](https://github.com/Hosihikari/SeiIndex). Submit through its issue form, not a pull request:
 
-1. Open https://github.com/Hosihikari/SeiIndex/issues/new?template=sei-submission.yml.
+1. Open the [submission form](https://github.com/Hosihikari/SeiIndex/issues/new?template=sei-submission.yml).
 2. Enter the sei name and the complete version entry JSON.
 3. An account with write access to SeiIndex is processed automatically; other authors need a maintainer to add the `index-submission` label.
 
