@@ -343,11 +343,12 @@
 
   function prerequisites(version) {
     return [
-      ...new Set(
-        (version.artifacts ?? []).flatMap((artifact) =>
+      ...new Set([
+        ...(version.prerequisites ?? []).map((dependency) => dependency.name),
+        ...(version.artifacts ?? []).flatMap((artifact) =>
           (artifact.prerequisites ?? []).map((dependency) => dependency.name),
         ),
-      ),
+      ]),
     ];
   }
 
