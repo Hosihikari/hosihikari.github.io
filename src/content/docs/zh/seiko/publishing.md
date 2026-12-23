@@ -3,19 +3,25 @@ title: 发布 sei
 description: 打包构件并把版本提交到官方索引。
 ---
 
-sei 是一个 zip，根部有 `sei.json`，其余是载荷。发布就是把 zip 托管在稳定 URL 上，并把匹配的版本条目提交到索引。
+sei 是扩展名为 `.sei` 的 tar+gzip 归档，根部有 `sei.json`，其余是载荷。发布就是把 `.sei` 托管在稳定 URL 上，并把匹配的版本条目提交到索引。Seiko 按字节识别归档格式，已有 zip 构件仍可安装。
 
 ## 构建构件
 
 ```
-hello-seiko.zip
+hello-seiko.sei
   sei.json
   bin/hello-seiko
   share/hello-seiko/hello.json
   share/hello-seiko/greeting.txt
 ```
 
-zip 根只能有一个 `sei.json`。其余都是载荷；路径相对安装根部署，所以载荷路径 `share/hello-seiko/greeting.txt` 会变成 `<root>/share/hello-seiko/greeting.txt`。Seiko 不解释那里的内容；文件意味着什么，由读取它们的程序决定。
+用 tar 与 gzip 压缩根下的条目，文件以 `.sei` 结尾：
+
+```bash
+tar -czf hello-seiko.sei -C dist/hello-seiko sei.json bin share
+```
+
+归档根只能有一个 `sei.json`。其余都是载荷；路径相对安装根部署，所以载荷路径 `share/hello-seiko/greeting.txt` 会变成 `<root>/share/hello-seiko/greeting.txt`。Seiko 不解释那里的内容；文件意味着什么，由读取它们的程序决定。
 
 构件有硬上限：最多 100,000 个条目、单文件 1 GiB、总计 4 GiB。
 
@@ -55,7 +61,7 @@ zip 根只能有一个 `sei.json`。其余都是载荷；路径相对安装根�
 
 ## 外链文件
 
-载荷允许下载但不允许再分发时，zip 里只放元数据，指向厂商 URL。zip 仍需根级 `sei.json`；外链字节在安装时获取，并按声明的 SHA-256 校验。
+载荷允许下载但不允许再分发时，归档里只放元数据，指向厂商 URL。归档仍需根级 `sei.json`；外链字节在安装时获取，并按声明的 SHA-256 校验。
 
 ```json
 {
@@ -82,7 +88,7 @@ zip 根只能有一个 `sei.json`。其余都是载荷；路径相对安装根�
 - 用到外链字段的版本必须声明 `schemaVersion: 3`；不认识的旧客户端会拒绝该版本，而不是装成空包。
 - 每个文件与归档都必须有小写 SHA-256；`size` 可选，只用于更早失败。归档摘要覆盖全部成员，成员不再单独带摘要。
 - `format` 为 `zip`、`tar` 或 `tar.gz`。只抽取列出的成员；要把归档本身作为文件部署，用 `externalFiles`。
-- 目标是包内相对路径；`layout` 不生效，`modes` 仍生效。目标之间及与 zip 内文件都不得冲突。
+- 目标是包内相对路径；`layout` 不生效，`modes` 仍生效。目标之间及与归档内文件都不得冲突。
 - URL 必须是绝对 `http(s)`，允许 query，不得内嵌凭据。换地址就发新版本，不设备用地址。
 
 ## 关系
@@ -100,7 +106,7 @@ zip 根只能有一个 `sei.json`。其余都是载荷；路径相对安装根�
 
 ## 托管构件
 
-把 zip 放在稳定、公开的 HTTPS URL 上。钉在 tag 上的 GitHub Release 资产最简单；对象存储与静态站点也可以。只要版本存在，URL 就必须持续可下载，因为索引校验与未来每次安装都会重新抓取它。
+把 `.sei` 放在稳定、公开的 HTTPS URL 上。钉在 tag 上的 GitHub Release 资产最简单；对象存储与静态站点也可以。只要版本存在，URL 就必须持续可下载，因为索引校验与未来每次安装都会重新抓取它。
 
 ## 编写索引条目
 
@@ -123,7 +129,7 @@ zip 根只能有一个 `sei.json`。其余都是载荷；路径相对安装根�
       "layout": "root",
       "modes": { "bin/hello-seiko": "0755" },
       "source": {
-        "url": "https://github.com/example/hello-seiko/releases/download/v1.0.0/hello-seiko.zip",
+        "url": "https://github.com/example/hello-seiko/releases/download/v1.0.0/hello-seiko.sei",
         "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
         "size": 12345
       }
@@ -132,7 +138,7 @@ zip 根只能有一个 `sei.json`。其余都是载荷；路径相对安装根�
 }
 ```
 
-`sha256` 是精确 zip 的摘要，64 位小写十六进制；`size` 是字节数。条目的关系、`rid`、`layout` 与 `modes` 必须与内嵌的 `sei.json` 一致；CI 会下载构件并核对两者，不一致会被拒绝。
+`sha256` 是精确 `.sei` 归档的摘要，64 位小写十六进制；`size` 是字节数。条目的关系、`rid`、`layout` 与 `modes` 必须与内嵌的 `sei.json` 一致；CI 会下载构件并核对两者，不一致会被拒绝。
 
 ## 提交到官方索引
 

@@ -83,7 +83,7 @@ dotnet add package Hosihikari.Testing --version 1.1.0
 dotnet new install Hosihikari.Plugin.Templates::1.1.0
 ```
 
-服务端组件是 GitHub Release 归档：下载对应平台的载体、核心归档与所需加载器归档，解压到服务端根目录。见[在 LeviLamina 上安装](/zh/framework/server/install/levilamina/)、[在 Endstone 上安装](/zh/framework/server/install/endstone/)、[自持态 Linux](/zh/framework/server/install/selfhosted/)与[自持态 Windows](/zh/framework/server/install/selfhosted-windows/)。
+服务端组件以 tar+gzip `.sei` 归档分发：下载对应平台的载体、核心归档与所需加载器归档，解压到服务端根目录（`tar -xzf <归档>.sei -C <服务端根目录>`）。见[在 LeviLamina 上安装](/zh/framework/server/install/levilamina/)、[在 Endstone 上安装](/zh/framework/server/install/endstone/)、[自持态 Linux](/zh/framework/server/install/selfhosted/)与[自持态 Windows](/zh/framework/server/install/selfhosted-windows/)。
 
 [Seiko](/zh/seiko/) 的索引也收录了核心与加载器；用 Seiko 装加载器时会一并装核心。
 

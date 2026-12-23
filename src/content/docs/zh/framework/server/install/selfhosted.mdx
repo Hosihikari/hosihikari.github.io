@@ -28,10 +28,10 @@ sk add hosihikari-hosting-selfhosted
   </TabItem>
   <TabItem label="手动安装">
 
-从 GitHub Release 下载两个归档，并都解压到服务端根目录：
+从 GitHub Release 下载两个 tar+gzip `.sei` 归档，并都解压到服务端根目录（`tar -xzf <归档>.sei -C <服务端根目录>`）：
 
-- 来自 [HostingShim 的 Release](https://github.com/HosihikariFramework/HostingShim/releases) 的 `hosihikari-selfhosted-linux-x64.zip`。
-- 来自 [Core 的 Release](https://github.com/HosihikariFramework/PluginManager/releases) 的 `hosihikari-core-<版本>.zip`。
+- 来自 [HostingShim 的 Release](https://github.com/HosihikariFramework/HostingShim/releases) 的 `hosihikari-selfhosted-linux-x64.sei`。
+- 来自 [Core 的 Release](https://github.com/HosihikariFramework/PluginManager/releases) 的 `hosihikari-core-<版本>.sei`。
 
 载体归档写 `hosihikari-server`、`plugins/hosihikari/` 下的原生垫片与载体清单 `hosihikari.json`；核心归档把插件管理器加进同一个目录。解压后给启动器加可执行位：
 

@@ -35,8 +35,8 @@ The C# and F# loaders compile the source at load; the package carries source and
 
 | Template                                                                            | Loader              | Loader archive                                                                                    |
 | ----------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------- |
-| [CSharpPluginTemplate](https://github.com/HosihikariFramework/CSharpPluginTemplate) | `hosihikari-csharp` | [`hosihikari-csharp-<version>.zip`](https://github.com/HosihikariFramework/CSharpLoader/releases) |
-| [FSharpPluginTemplate](https://github.com/HosihikariFramework/FSharpPluginTemplate) | `hosihikari-fsharp` | [`hosihikari-fsharp-<version>.zip`](https://github.com/HosihikariFramework/FSharpLoader/releases) |
+| [CSharpPluginTemplate](https://github.com/HosihikariFramework/CSharpPluginTemplate) | `hosihikari-csharp` | [`hosihikari-csharp-<version>.sei`](https://github.com/HosihikariFramework/CSharpLoader/releases) |
+| [FSharpPluginTemplate](https://github.com/HosihikariFramework/FSharpPluginTemplate) | `hosihikari-fsharp` | [`hosihikari-fsharp-<version>.sei`](https://github.com/HosihikariFramework/FSharpLoader/releases) |
 
 `CSharpPluginTemplate` demonstrates `#:package` and `#:include`; run its `pack.ps1` or `pack.sh`, then copy `dist/MyCSharpPlugin/` into `plugins/`. The scripts call the framework packer, so they need a sibling `PluginManager` checkout or `HOSIHIKARI_PLUGINMANAGER` pointing at one, and they stop at `migrate` when the directory still has a 1.x `manifest.json`. `FSharpPluginTemplate` demonstrates `#load`; pack it the same way and copy `dist/MyFSharpPlugin/` into `plugins/`. Rename the plugin and restart. See [C# plugins](/framework/develop/authoring-csharp/) for the contract.
 

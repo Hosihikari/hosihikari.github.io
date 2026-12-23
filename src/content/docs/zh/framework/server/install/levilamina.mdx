@@ -28,10 +28,10 @@ sk add hosihikari-hosting-levilamina
   </TabItem>
   <TabItem label="手动安装">
 
-从 GitHub Release 下载两个归档，并都解压到服务端根目录：
+从 GitHub Release 下载两个 tar+gzip `.sei` 归档，并都解压到服务端根目录（`tar -xzf <归档>.sei -C <服务端根目录>`）：
 
-- 来自 [HostingShim 的 Release](https://github.com/HosihikariFramework/HostingShim/releases) 的 `hosihikari-levilamina-windows-x64.zip`。
-- 来自 [Core 的 Release](https://github.com/HosihikariFramework/PluginManager/releases) 的 `hosihikari-core-<版本>.zip`。
+- 来自 [HostingShim 的 Release](https://github.com/HosihikariFramework/HostingShim/releases) 的 `hosihikari-levilamina-windows-x64.sei`。
+- 来自 [Core 的 Release](https://github.com/HosihikariFramework/PluginManager/releases) 的 `hosihikari-core-<版本>.sei`。
 
 两者写不同位置的文件，按文件合并。LeviLamina 26.60 从 `mods/` 加载模组，载体归档因此写 `mods/hosihikari/`；核心归档写 `plugins/hosihikari/`。载体优先用自己目录下的核心，找不到时回退到 `plugins/hosihikari/`。HostingShim 的发布说明会写明兼容的核心版本线；原生垫片启动时会核对入口契约版本。
 

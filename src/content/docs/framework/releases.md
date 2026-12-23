@@ -87,7 +87,7 @@ dotnet add package Hosihikari.Testing --version 1.1.0
 dotnet new install Hosihikari.Plugin.Templates::1.1.0
 ```
 
-Server components are GitHub release archives: download the carrier for your platform, the core archive, and any loader archives, then extract them into the server root. See [Installing on LeviLamina](/framework/server/install/levilamina/), [Installing on Endstone](/framework/server/install/endstone/), [self-hosted Linux](/framework/server/install/selfhosted/), and [self-hosted Windows](/framework/server/install/selfhosted-windows/).
+Server components ship as tar+gzip `.sei` archives: download the carrier for your platform, the core archive, and any loader archives, then extract them into the server root (`tar -xzf <archive>.sei -C <server root>`). See [Installing on LeviLamina](/framework/server/install/levilamina/), [Installing on Endstone](/framework/server/install/endstone/), [self-hosted Linux](/framework/server/install/selfhosted/), and [self-hosted Windows](/framework/server/install/selfhosted-windows/).
 
 The [Seiko](/seiko/) index also lists the core and the loaders as seis; Seiko installs the core when a loader is added.
 

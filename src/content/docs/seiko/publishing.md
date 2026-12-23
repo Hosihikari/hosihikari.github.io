@@ -3,19 +3,25 @@ title: Publishing a sei
 description: Package an artifact and submit its version to the official index.
 ---
 
-A sei is a zip whose root contains `sei.json` and the payload. Publishing means hosting that zip at a stable URL and submitting a matching version entry to an index.
+A sei is a tar+gzip archive with the `.sei` extension whose root contains `sei.json` and the payload. Publishing means hosting that `.sei` at a stable URL and submitting a matching version entry to an index. Seiko detects the archive format from its bytes, so existing zip artifacts remain installable.
 
 ## Build the artifact
 
 ```
-hello-seiko.zip
+hello-seiko.sei
   sei.json
   bin/hello-seiko
   share/hello-seiko/hello.json
   share/hello-seiko/greeting.txt
 ```
 
-The zip root must contain exactly one `sei.json`. Everything else is payload; paths are deployed relative to the install root, so a payload path `share/hello-seiko/greeting.txt` becomes `<root>/share/hello-seiko/greeting.txt`. Seiko does not interpret what is there; the program that reads the files decides what they mean.
+Pack the root entries with tar and gzip, naming the file with the `.sei` extension:
+
+```bash
+tar -czf hello-seiko.sei -C dist/hello-seiko sei.json bin share
+```
+
+The archive root must contain exactly one `sei.json`. Everything else is payload; paths are deployed relative to the install root, so a payload path `share/hello-seiko/greeting.txt` becomes `<root>/share/hello-seiko/greeting.txt`. Seiko does not interpret what is there; the program that reads the files decides what they mean.
 
 Artifacts are bounded: at most 100,000 entries, 1 GiB per entry, and 4 GiB in total.
 
@@ -55,7 +61,7 @@ Artifacts are bounded: at most 100,000 entries, 1 GiB per entry, and 4 GiB in to
 
 ## External files
 
-When the payload may be downloaded but not redistributed, keep only the metadata in the zip and point at the vendor URL instead. The zip still needs a root `sei.json`; the external bytes are fetched at install time and checked against the declared SHA-256.
+When the payload may be downloaded but not redistributed, keep only the metadata in the archive and point at the vendor URL instead. The archive still needs a root `sei.json`; the external bytes are fetched at install time and checked against the declared SHA-256.
 
 ```json
 {
@@ -82,7 +88,7 @@ When the payload may be downloaded but not redistributed, keep only the metadata
 - A version that uses these fields must declare `schemaVersion: 3`; clients that predate them reject the version instead of installing an empty package.
 - Every file and archive needs a lowercase SHA-256; `size` is optional and only fails earlier. Archive digests cover all members, so members carry no digest of their own.
 - `format` is `zip`, `tar`, or `tar.gz`. Only the listed members are extracted; to deploy an archive file as-is, use `externalFiles`.
-- Targets are package-relative; `layout` does not apply, `modes` still does. Targets may not collide with each other or with files inside the zip.
+- Targets are package-relative; `layout` does not apply, `modes` still does. Targets may not collide with each other or with files inside the archive.
 - URLs must be absolute `http(s)` with query allowed and no embedded credentials. Changing a URL means a new version; there are no mirrors.
 
 ## Relations
@@ -100,7 +106,7 @@ An artifact is chosen by `rid` plus its `prerequisites`: an artifact whose prere
 
 ## Host the artifact
 
-Put the zip on a stable, public HTTPS URL. A GitHub Release asset pinned to a tag is the simplest choice; object storage and static sites work too. The URL must stay downloadable for as long as the version exists, because index validation and every future install fetch it again.
+Put the `.sei` on a stable, public HTTPS URL. A GitHub Release asset pinned to a tag is the simplest choice; object storage and static sites work too. The URL must stay downloadable for as long as the version exists, because index validation and every future install fetch it again.
 
 ## Write the index entry
 
@@ -123,7 +129,7 @@ The index keeps one file per name. A version entry looks like this:
       "layout": "root",
       "modes": { "bin/hello-seiko": "0755" },
       "source": {
-        "url": "https://github.com/example/hello-seiko/releases/download/v1.0.0/hello-seiko.zip",
+        "url": "https://github.com/example/hello-seiko/releases/download/v1.0.0/hello-seiko.sei",
         "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
         "size": 12345
       }
@@ -132,7 +138,7 @@ The index keeps one file per name. A version entry looks like this:
 }
 ```
 
-`sha256` is the digest of the exact zip, 64 lowercase hexadecimal characters; `size` is its byte length. The entry's relations, `rid`, `layout`, and `modes` must match the embedded `sei.json`; CI downloads the artifact and checks both, so a mismatch is rejected.
+`sha256` is the digest of the exact `.sei` archive, 64 lowercase hexadecimal characters; `size` is its byte length. The entry's relations, `rid`, `layout`, and `modes` must match the embedded `sei.json`; CI downloads the artifact and checks both, so a mismatch is rejected.
 
 ## Submit to the official index
 

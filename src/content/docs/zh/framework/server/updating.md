@@ -3,7 +3,7 @@ title: 升级与回滚
 description: 升到新版本，出问题时回得去。
 ---
 
-各部分独立升级：载体、插件管理器、加载器、插件包。每一份都是解压到服务端根目录的 Release 归档。把装过的 Release 标签记下来；框架不写锁文件。
+各部分独立升级：载体、插件管理器、加载器、插件包。每一份都是解压到服务端根目录的 tar+gzip `.sei` Release 归档。把装过的 Release 标签记下来；框架不写锁文件。
 
 ## 先看现在装了什么
 
@@ -16,10 +16,10 @@ description: 升到新版本，出问题时回得去。
 
 ## 升级
 
-停服，下载新的归档并在服务端根目录解压，覆盖旧文件：
+停服，下载新的 tar+gzip `.sei` 归档并在服务端根目录解压（`tar -xzf <归档>.sei -C <服务端根目录>`），覆盖旧文件：
 
-- 来自 [HostingShim 的 Release](https://github.com/HosihikariFramework/HostingShim/releases) 的 `hosihikari-<载体>-<平台>-x64.zip`；
-- 来自 [Core 的 Release](https://github.com/HosihikariFramework/PluginManager/releases) 的 `hosihikari-core-<版本>.zip`；
+- 来自 [HostingShim 的 Release](https://github.com/HosihikariFramework/HostingShim/releases) 的 `hosihikari-<载体>-<平台>-x64.sei`；
+- 来自 [Core 的 Release](https://github.com/HosihikariFramework/PluginManager/releases) 的 `hosihikari-core-<版本>.sei`；
 - 各加载器自己 Release 里的归档。
 
 重启，确认日志里框架重新接管。
