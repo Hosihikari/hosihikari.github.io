@@ -49,8 +49,8 @@ Set `SEIKO_TOKEN_<HOST>`: ASCII letters and digits are kept uppercase, and every
 ```
 index.json
 sei/
-  hosihikari.json
   hello-seiko.json
+  example-lib.json
 ```
 
 `index.json` lists names for search:
@@ -59,7 +59,7 @@ sei/
 {
   "schemaVersion": 2,
   "generatedBy": "SeiIndex maintainers",
-  "sei": ["hello-seiko", "hosihikari"]
+  "sei": ["hello-seiko", "example-lib"]
 }
 ```
 
@@ -74,10 +74,10 @@ An index may publish `catalog.json` next to `index.json`. It holds one row per n
 ## Search and inspect
 
 ```bash
-sk search hosihikari
+sk search hello-seiko
 sk search server --tag hosting --limit 10
-sk info hosihikari
-sk info hosihikari --versions
+sk info hello-seiko
+sk info hello-seiko --versions
 sk audit --fail-on high
 sk outdated
 ```

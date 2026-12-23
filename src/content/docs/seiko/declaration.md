@@ -19,8 +19,8 @@ sources = [
 rid = "linux-x64"
 
 sei = [
-  { name = "hosihikari" },
-  { name = "hello-seiko", version = "[1.0.0,2.0.0)" }
+  { name = "hello-seiko", version = "[1.0.0,2.0.0)" },
+  { name = "example-lib" }
 ]
 
 # Optional: local .sei files, each paired with its own sei entry above.
@@ -70,7 +70,7 @@ The resolver prefers the locked version when it still satisfies every constraint
   "sources": ["official"],
   "sei": [
     {
-      "name": "hosihikari",
+      "name": "hello-seiko",
       "version": "1.2.0",
       "source": "official",
       "direct": true,

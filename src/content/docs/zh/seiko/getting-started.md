@@ -11,19 +11,19 @@ description: 创建安装根、添加 sei，并重放锁。
 mkdir my-root
 cd my-root
 sk init
-sk add hosihikari
+sk add hello-seiko
 ```
 
 `sk init` 写入最小 `seiko.conf`：必填 `schemaVersion`、官方索引作为 `official` 源、`sei` 为空。它不解析、不安装任何东西。
 
-`sk add hosihikari` 添加直接声明并立即同步：
+`sk add hello-seiko` 添加直接声明并立即同步：
 
 ```
-resolved 1 sei, deployed 38 file(s)
-  hosihikari 2.0.2 (direct)
+resolved 1 sei, deployed 3 file(s)
+  hello-seiko 1.2.0 (direct)
 ```
 
-文件按构件的布局落盘。`hosihikari` 的文件在 `plugins/hosihikari/` 下；Seiko 不解释那里的内容。插件清单 `hosihikari.json` 是载荷，Seiko 不读取。
+文件按构件的布局落盘。`hello-seiko` 的文件在 `bin/` 与 `share/hello-seiko/` 下；Seiko 不解释那里的内容。包自带的 `hello.json` 也是载荷，Seiko 不读取。
 
 ## 找到安装根
 
@@ -33,9 +33,9 @@ resolved 1 sei, deployed 38 file(s)
 
 ```bash
 sk list                 # 锁里已安装的 sei
-sk why hosihikari       # 它为什么在依赖图里
+sk why hello-seiko      # 它为什么在依赖图里
 sk outdated             # 范围内与整体的新版本
-sk info hosihikari      # 版本、依赖与构件数
+sk info hello-seiko     # 版本、依赖与构件数
 ```
 
 `sk list` 读的是 `seiko.lock.json`，不是配置，所以声明漂移后它仍然可用。
@@ -65,7 +65,7 @@ sk add ./dist/hello-seiko.sei
 sk add hello-seiko@1.2.0           # 直接声明，范围 1.2.0 或更高
 sk remove hello-seiko              # 删除声明并同步
 sk update                          # 在范围内更新所有直接声明
-sk update hosihikari --latest      # 把直接范围钉到最新版本
+sk update hello-seiko --latest     # 把直接范围钉到最新版本
 sk rollback                        # 恢复上一代
 sk rollback --to 1                 # 恢复到指定代
 ```

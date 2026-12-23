@@ -49,8 +49,8 @@ sources = [
 ```
 index.json
 sei/
-  hosihikari.json
   hello-seiko.json
+  example-lib.json
 ```
 
 `index.json` 列出供搜索使用的名字：
@@ -59,7 +59,7 @@ sei/
 {
   "schemaVersion": 2,
   "generatedBy": "SeiIndex maintainers",
-  "sei": ["hello-seiko", "hosihikari"]
+  "sei": ["hello-seiko", "example-lib"]
 }
 ```
 
@@ -74,10 +74,10 @@ sei/
 ## 搜索与查看
 
 ```bash
-sk search hosihikari
+sk search hello-seiko
 sk search server --tag hosting --limit 10
-sk info hosihikari
-sk info hosihikari --versions
+sk info hello-seiko
+sk info hello-seiko --versions
 sk audit --fail-on high
 sk outdated
 ```

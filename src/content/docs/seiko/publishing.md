@@ -10,12 +10,12 @@ A sei is a zip whose root contains `sei.json` and the payload. Publishing means 
 ```
 hello-seiko.zip
   sei.json
-  plugins/hello-seiko/hosihikari.json
-  plugins/hello-seiko/main.cs
-  plugins/hello-seiko/start.sh
+  bin/hello-seiko
+  share/hello-seiko/hello.json
+  share/hello-seiko/greeting.txt
 ```
 
-The zip root must contain exactly one `sei.json`. Everything else is payload; paths are deployed relative to the install root, so a payload path `plugins/hello-seiko/hosihikari.json` becomes `<root>/plugins/hello-seiko/hosihikari.json`. Seiko does not read the manifest; it belongs to whatever loads the plugin. For the Hosihikari Framework's plugin package contract, see [Plugin packages](/framework/develop/plugin-package/).
+The zip root must contain exactly one `sei.json`. Everything else is payload; paths are deployed relative to the install root, so a payload path `share/hello-seiko/greeting.txt` becomes `<root>/share/hello-seiko/greeting.txt`. Seiko does not interpret what is there; the program that reads the files decides what they mean.
 
 Artifacts are bounded: at most 100,000 entries, 1 GiB per entry, and 4 GiB in total.
 
@@ -26,7 +26,7 @@ Artifacts are bounded: at most 100,000 entries, 1 GiB per entry, and 4 GiB in to
   "schemaVersion": 2,
   "name": "hello-seiko",
   "version": "1.0.0",
-  "dependencies": [{ "name": "hosihikari", "version": "[1.1.0,1.2.0)" }],
+  "dependencies": [{ "name": "example-lib", "version": "[1.0.0,2.0.0)" }],
   "prerequisites": [],
   "optionalPeers": [],
   "conflicts": [],
@@ -37,7 +37,7 @@ Artifacts are bounded: at most 100,000 entries, 1 GiB per entry, and 4 GiB in to
     "optionalPeers": [],
     "conflicts": [],
     "layout": "root",
-    "modes": { "plugins/hello-seiko/start.sh": "0755" }
+    "modes": { "bin/hello-seiko": "0755" }
   }
 }
 ```
@@ -109,7 +109,7 @@ The index keeps one file per name. A version entry looks like this:
 ```json
 {
   "version": "1.0.0",
-  "dependencies": [{ "name": "hosihikari", "version": "[1.1.0,1.2.0)" }],
+  "dependencies": [{ "name": "example-lib", "version": "[1.0.0,2.0.0)" }],
   "prerequisites": [],
   "optionalPeers": [],
   "conflicts": [],
@@ -121,7 +121,7 @@ The index keeps one file per name. A version entry looks like this:
       "optionalPeers": [],
       "conflicts": [],
       "layout": "root",
-      "modes": { "plugins/hello-seiko/start.sh": "0755" },
+      "modes": { "bin/hello-seiko": "0755" },
       "source": {
         "url": "https://github.com/example/hello-seiko/releases/download/v1.0.0/hello-seiko.zip",
         "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",

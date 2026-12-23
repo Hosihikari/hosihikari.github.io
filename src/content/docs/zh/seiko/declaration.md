@@ -19,8 +19,8 @@ sources = [
 rid = "linux-x64"
 
 sei = [
-  { name = "hosihikari" },
-  { name = "hello-seiko", version = "[1.0.0,2.0.0)" }
+  { name = "hello-seiko", version = "[1.0.0,2.0.0)" },
+  { name = "example-lib" }
 ]
 
 # 可选：本地 .sei 文件，每个都与上面同名的 sei 条目配对。
@@ -70,7 +70,7 @@ origin = [
   "sources": ["official"],
   "sei": [
     {
-      "name": "hosihikari",
+      "name": "hello-seiko",
       "version": "1.2.0",
       "source": "official",
       "direct": true,
