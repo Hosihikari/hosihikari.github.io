@@ -23,7 +23,7 @@ Sorting offers best match (exact name, then prefix, then tags, then description)
 `?sei=<name>` shows the description, authors, licence, project and repository links, and every version with its advisory, deprecation state, artifact platforms, and prerequisites. Copy takes the exact command:
 
 ```bash
-sk add hosihikari@[1.3.0]     # one version, exact
+sk add hello-seiko@[1.2.0]     # one version, exact
 ```
 
 Run `sk add` inside the install root. A bare `@1.3.0` means 1.3.0 or newer; brackets pin it exactly. A name without `@` resolves the newest stable version, and a version that only a later source carries works the same way. Yanked versions fold into a collapsible block.
