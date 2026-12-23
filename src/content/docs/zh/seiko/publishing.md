@@ -136,9 +136,9 @@ zip 根只能有一个 `sei.json`。其余都是载荷；路径相对安装根�
 
 ## 提交到官方索引
 
-官方索引是 [Hosihikari/SeiIndex](https://github.com/Hosihikari/SeiIndex)。通过它的 issue 表单提交，不要开 pull request：
+官方索引是 [Hosihikari/SeiIndex](https://github.com/Hosihikari/SeiIndex)。通过它的 issue 表单提交，而不是开 pull request：
 
-1. 打开 https://github.com/Hosihikari/SeiIndex/issues/new?template=sei-submission.yml。
+1. 打开[提交表单](https://github.com/Hosihikari/SeiIndex/issues/new?template=sei-submission.yml)。
 2. 填写 sei 名与完整的版本条目 JSON。
 3. 对 SeiIndex 有写权限的账号会被自动处理；其他作者需要维护者添加 `index-submission` 标签。
 
