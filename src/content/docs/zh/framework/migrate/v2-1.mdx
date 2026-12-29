@@ -1,0 +1,23 @@
+---
+title: 从 2.0.2 迁到 2.1
+description: 把 2.0.2 的部署搬到 2.1 线。
+---
+
+2.1 线发布 `PluginManager` v2.1.0 与 `HostingShim` v2.1.4。入口契约仍是版本 3，2.0.2 的核心与载体不会互拒；先升核心，新载体才能拿到它需要的管理器 accessor。
+
+`PluginManager` v2.1.0 在 `CarrierServices` 里加入 `PluginManagerAccessor`，载体组件可以借它解析管理器；另加只读的 `OwnsPluginSet` 与 `PluginsRoot`。这些都是加法，插件包与加载器包在这一步都不用动。
+
+`HostingShim` v2.1.0 加入自持态 Windows 操作员命令 `hosihikari list|enable|disable|load|unload|reload`。名字参数是 `plugins/` 下的包目录名；`load` 不会自动启用。自持态 Linux 在 2.1 仍是空载体组。
+
+`HostingShim` v2.1.4 的每份载体归档都要求核心 `[2.1.0,3.0.0)`。请用 `HostingShim` v2.1.4：v2.1.1 与 v2.1.2 把五份附件的范围统一修好，v2.1.4 修好命令适配器释放，停服时插件装载上下文可以回收；同时为 Endstone 增加可取消的 `PlayerInteractEvent`。
+
+2.1.x 发布是 `.zip` 归档；FX-0070 起的发布是 tar+gzip `.sei` 归档。
+
+## 步骤
+
+1. 停服。
+2. 用 `hosihikari-core-2.1.0.zip` 替换核心归档，解压到服务端根目录。
+3. 用对应平台的 2.1.4 载体归档（`hosihikari-levilamina-windows-x64.zip`、`hosihikari-endstone-windows-x64.zip`、`hosihikari-endstone-linux-x64.zip`、`hosihikari-selfhosted-linux-x64.zip` 或 `hosihikari-selfhosted-windows-x64.zip`）替换手上的载体，解压到服务端根目录。
+4. 起服。自持态 Windows 上打 `hosihikari list` 确认命令面可用。
+
+用 Seiko 的话，加对应平台的 `hosihikari-hosting-*` bundle 2.1.4 版本；它声明的依赖会先装核心 `[2.1.0,3.0.0)`，由 bundle 选中该平台的载体。
