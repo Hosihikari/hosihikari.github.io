@@ -5,8 +5,9 @@ Starlight.
 
 ## Repository map
 
-- `src/content/docs/` — English pages; `src/content/docs/zh/` mirrors them in Chinese. Every page
-  sits under `framework/`, `projection/`, or `seiko/`.
+- `src/content/docs/` — English pages; `src/content/docs/zh/` mirrors them in Chinese. Content
+  pages sit under `framework/`, `projection/`, or `seiko/`; the root landing page and `404` are the
+  only pages outside them.
 - `astro.config.mjs` — site configuration, redirects, locales, and sidebar.
 - `src/components/Header.astro` — the three product links in the site header.
 - `examples/` — example plugin packages referenced by the guides.
@@ -26,15 +27,16 @@ Use `bun run dev` for a local preview. The deploy workflow runs the same install
 ## Invariants
 
 - English lives at the site root; Chinese lives under `/zh/`. Add both versions of every page.
-- Every page belongs to one project section: `framework/` (the plugin framework), `projection/`
-  (the API projection), or `seiko/` (the package manager). Do not create pages outside them.
+- Except the root landing page and `404`, every page belongs to one project section: `framework/`
+  (the plugin framework), `projection/` (the API projection), or `seiko/` (the package manager). Do
+  not create other pages outside them.
 - Add sidebar entries and their `zh-CN` translations in `astro.config.mjs`. Keep the product links
   in `src/components/Header.astro` in sync across locales.
 - Keep examples and commands aligned with the current release line and package names.
-- Document the current major version only: no v0-era information, no per-version change summaries.
-  Outside v0's minor versions, every release ships a migration page: minor versions under
-  `framework/migrate/`, major-version hops kept beside the current docs rather than replaced by
-  the next one.
+- Document the current major version in guides: no v0-era information. Per-version change summaries
+  live only in `framework/releases.md`. Outside v0's minor versions, every release documented there
+  ships a migration page: minor versions under `framework/migrate/`, major-version hops kept beside
+  the current docs rather than replaced by the next one.
 - Do not edit `dist/`, `.astro/`, or `node_modules/`.
 - Public default branches are protected. Work on a branch, open a pull request, and squash merge.
 
