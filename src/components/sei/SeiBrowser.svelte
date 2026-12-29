@@ -49,17 +49,33 @@
       unlisted: 'unlisted',
       advisory: { critical: 'critical', high: 'high', moderate: 'moderate', low: 'low' },
       yankedGroup: (count) => `Show ${count} yanked`,
-      authors: 'Authors',
       project: 'Project page',
-      source: 'Source',
-      prerequisites: 'Needs',
+      dependencies: 'Dependencies',
+      prerequisites: 'Prerequisites',
+      optionalPeers: 'Optional peers',
+      conflicts: 'Conflicts',
+      maintainers: 'Maintainers',
+      artifacts: 'Artifacts',
+      noArtifacts: 'No artifacts are listed for this version.',
+      sourceArchive: 'Archive',
+      indexJson: 'Index JSON',
+      size: 'Total size',
+      liveVersions: 'Live versions',
+      packageDeprecated: 'Package deprecated',
+      versionDeprecated: 'Version deprecated',
+      yankedTitle: 'Version yanked',
+      yankedNotice: 'New resolutions skip this version; lock replay still uses it.',
+      advisoryTitle: (severity) => `Advisory: ${severity}`,
+      externalLabel: 'External',
+      external: (files, archives, size) =>
+        `${files} file${files === 1 ? '' : 's'}, ${archives} archive${archives === 1 ? '' : 's'}, ${size}`,
       rids: 'Platforms',
       allPlatforms: 'Any platform',
       install: 'sk add',
       installTitle: 'Install',
       up: 'Back to list',
       notFound: 'That sei is not in the catalog.',
-      latest: 'Latest',
+      latest: 'latest',
       noJs: 'JavaScript is off; this browser page cannot load the catalog.',
       direct: 'Read the index directly',
     },
@@ -102,10 +118,25 @@
       unlisted: '已下架',
       advisory: { critical: '严重', high: '高', moderate: '中', low: '低' },
       yankedGroup: (count) => `展开 ${count} 个已撤回版本`,
-      authors: '作者',
       project: '项目页',
-      source: '源码',
-      prerequisites: '需要',
+      dependencies: '依赖',
+      prerequisites: '前置',
+      optionalPeers: '可选 Peer',
+      conflicts: '冲突',
+      maintainers: '维护者',
+      artifacts: '构件',
+      noArtifacts: '这个版本没有列出构件。',
+      sourceArchive: '归档',
+      indexJson: '索引 JSON',
+      size: '总大小',
+      liveVersions: '在线版本',
+      packageDeprecated: '包已弃用',
+      versionDeprecated: '版本已弃用',
+      yankedTitle: '版本已撤回',
+      yankedNotice: '新的解析会跳过此版本，锁重放仍可使用。',
+      advisoryTitle: (severity) => `Advisory：${severity}`,
+      externalLabel: '外链',
+      external: (files, archives, size) => `${files} 个文件，${archives} 个归档，${size}`,
       rids: '平台',
       allPlatforms: '任意平台',
       install: 'sk add',
@@ -136,6 +167,7 @@
   let details = $state({});
   let copied = $state('');
   let route = $state('');
+  let selectedVersion = $state('');
   let listPath = $state('./');
   let retryToken = $state(0);
   let wide = $state(true);
@@ -189,6 +221,10 @@
     Boolean(query || tag || license || includeUnlisted || deprecatedOnly),
   );
   const detail = $derived(route ? entries.find((entry) => entry.name === route) : null);
+  const knownNames = $derived(new Set(entries.map((entry) => entry.name)));
+  const numberFormat = $derived(
+    new Intl.NumberFormat(lang === 'zh' ? 'zh-CN' : 'en', { maximumFractionDigits: 1 }),
+  );
 
   $effect(() => {
     if (retryToken > 0) void loadCatalog();
@@ -226,6 +262,7 @@
     mq.addEventListener('change', onWide);
     route = new URLSearchParams(location.search).get('sei') ?? '';
     const onPop = () => {
+      selectedVersion = '';
       route = new URLSearchParams(location.search).get('sei') ?? '';
     };
     const onKey = (event) => {
@@ -276,11 +313,13 @@
   }
 
   function openDetail(name) {
+    selectedVersion = '';
     route = name;
     history.pushState(null, '', `?sei=${encodeURIComponent(name)}`);
   }
 
   function closeDetail() {
+    selectedVersion = '';
     route = '';
     history.pushState(null, '', listPath);
   }
@@ -341,19 +380,107 @@
     );
   }
 
-  function prerequisites(version) {
-    return [
-      ...new Set([
-        ...(version.prerequisites ?? []).map((dependency) => dependency.name),
-        ...(version.artifacts ?? []).flatMap((artifact) =>
-          (artifact.prerequisites ?? []).map((dependency) => dependency.name),
-        ),
-      ]),
+  // Version-level relations constrain the whole version; artifact-level ones
+  // constrain only that artifact. The sidebar lists both scopes together.
+  function mergeRelations(version, field) {
+    const seen = new Map();
+    for (const relation of [
+      ...(version?.[field] ?? []),
+      ...(version?.artifacts ?? []).flatMap((artifact) => artifact?.[field] ?? []),
+    ]) {
+      if (!relation?.name) continue;
+      const key = `${relation.name}\u0000${relation.version ?? '*'}`;
+      if (!seen.has(key)) seen.set(key, relation);
+    }
+    return [...seen.values()];
+  }
+
+  function relationGroups(version) {
+    const groups = [
+      { label: t.dependencies, items: mergeRelations(version, 'dependencies') },
+      { label: t.prerequisites, items: mergeRelations(version, 'prerequisites') },
+      { label: t.optionalPeers, items: mergeRelations(version, 'optionalPeers') },
+      { label: t.conflicts, items: mergeRelations(version, 'conflicts') },
     ];
+    return groups.filter((group) => group.items.length);
+  }
+
+  function artifactRelationGroups(artifact) {
+    const groups = [
+      { label: t.dependencies, items: artifact?.dependencies ?? [] },
+      { label: t.prerequisites, items: artifact?.prerequisites ?? [] },
+      { label: t.optionalPeers, items: artifact?.optionalPeers ?? [] },
+      { label: t.conflicts, items: artifact?.conflicts ?? [] },
+    ];
+    return groups.filter((group) => group.items.length);
   }
 
   function rids(version) {
     return [...new Set((version.artifacts ?? []).map((artifact) => artifact.rid).filter(Boolean))].sort();
+  }
+
+  function isYanked(version) {
+    return Boolean(version?.yanked || version?.sourceYanked);
+  }
+
+  function advisoryRank(severity) {
+    const order = ['low', 'moderate', 'high', 'critical'];
+    return order.indexOf(String(severity ?? '').trim().toLowerCase());
+  }
+
+  function advisoryOf(version) {
+    if (version?.advisory?.severity) return version.advisory;
+    return [...(version?.sourceAdvisories ?? [])]
+      .filter((item) => item?.severity)
+      .sort((a, b) => advisoryRank(b.severity) - advisoryRank(a.severity))[0] ?? null;
+  }
+
+  function artifactSize(version) {
+    return (version?.artifacts ?? []).reduce(
+      (sum, artifact) => sum + (Number(artifact?.source?.size) || 0),
+      0,
+    );
+  }
+
+  function formatBytes(bytes) {
+    let value = Number(bytes) || 0;
+    if (value < 1024) return `${value} B`;
+    const units = ['KB', 'MB', 'GB', 'TB'];
+    let unit = 0;
+    value /= 1024;
+    while (value >= 1024 && unit < units.length - 1) {
+      value /= 1024;
+      unit += 1;
+    }
+    return `${numberFormat.format(value)} ${units[unit]}`;
+  }
+
+  function externalOf(artifact) {
+    if (artifact?.external) return artifact.external;
+    const files = artifact?.externalFiles ?? [];
+    const archives = artifact?.externalArchives ?? [];
+    if (!files.length && !archives.length) return null;
+    const size =
+      files.reduce((sum, item) => sum + (Number(item?.size) || 0), 0) +
+      archives.reduce((sum, item) => sum + (Number(item?.size) || 0), 0);
+    return { files: files.length, archives: archives.length, size, hosts: [] };
+  }
+
+  function shortRepo(url) {
+    try {
+      const parsed = new URL(url);
+      const parts = parsed.pathname.split('/').filter(Boolean);
+      return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : parsed.host;
+    } catch {
+      return url;
+    }
+  }
+
+  function maintainerLink(maintainer) {
+    const value = String(maintainer ?? '');
+    return value.startsWith('github:')
+      ? `https://github.com/${encodeURIComponent(value.slice('github:'.length))}`
+      : null;
   }
 
   function rowData(name) {
@@ -404,9 +531,12 @@
     {:else if !entry}
       <p class="muted">{t.notFound} <a href={INDEX_PAGE}>{INDEX_PAGE}</a></p>
     {:else}
-      <header class="detail-head">
-        <div class="detail-title">
-          <h2>{entry.name}</h2>
+      {@const state = details[entry.name]}
+      {@const data = state?.status === 'ready' ? state.data : null}
+      {@const project = data?.project ?? {}}
+      <header class="pkg-header">
+        <div class="pkg-title">
+          <h2 class="pkg-name">{entry.name}</h2>
           {#if entry.unlisted}<span class="badge gray">{t.unlisted}</span>{/if}
           {#if entry.deprecated}<span class="badge orange">{t.deprecated}</span>{/if}
           {#if entry.advisory}
@@ -414,125 +544,363 @@
               {t.advisory[entry.advisory.severity] ?? entry.advisory.severity}
             </span>
           {/if}
-          {#if entry.description}<p class="lede">{entry.description}</p>{/if}
         </div>
+        {#if project.authors?.length}
+          <p class="byline">{t.by} {project.authors.join(', ')}</p>
+        {/if}
       </header>
 
-      <div class="detail-grid">
-        <section class="detail-main">
-          {#if entry.version}
-            {@const heroCommand = commandFor(entry.name, entry.version)}
-            <div class="install">
-              <span class="field-label">{t.installTitle}</span>
-              <code>{heroCommand}</code>
-              <button
-                type="button"
-                class="copy"
-                aria-label={t.copyHint(heroCommand)}
-                onclick={() => copy(heroCommand, `${entry.name}-hero`)}
-              >{copied === `${entry.name}-hero` ? t.copied : t.copy}</button>
-            </div>
-          {/if}
+      {#if !state || state.status === 'loading'}
+        <p class="muted detail-state">{t.loadingDetail}</p>
+      {:else if state.status === 'error'}
+        <p class="muted detail-state">
+          {t.loadFailed}
+          <button type="button" class="text-button" onclick={() => loadDetail(entry.name)}>
+            {t.retry}
+          </button>
+        </p>
+      {:else}
+        {@const rows = versionRows(data)}
+        {@const live = rows.filter((version) => !isYanked(version))}
+        {@const yanked = rows.filter((version) => isYanked(version))}
+        {@const active =
+          rows.find((version) => version.version === selectedVersion) ??
+          rows.find((version) => version.version === entry.version) ??
+          live[0] ??
+          rows[0] ??
+          null}
+        {@const advisory = active ? advisoryOf(active) : null}
+        {@const groups = active ? relationGroups(active) : []}
+        {@const tags = project.tags ?? entry.tags ?? []}
+        {@const command = commandFor(entry.name, active?.version ?? entry.version)}
+        {@const installKey = `${entry.name}@${active?.version ?? entry.version ?? ''}`}
 
-          {#if !details[entry.name] || details[entry.name].status === 'loading'}
-            <p class="muted">{t.loadingDetail}</p>
-          {:else if details[entry.name].status === 'error'}
-            <p class="muted">
-              {t.loadFailed}
-              <button type="button" class="text-button" onclick={() => loadDetail(entry.name)}>
-                {t.retry}
-              </button>
-            </p>
-          {:else}
-            {@const data = details[entry.name].data}
-            {@const project = data.project ?? {}}
-            {@const rows = versionRows(data)}
-            {@const live = rows.filter((version) => !version.yanked && !version.sourceYanked)}
-            {@const yanked = rows.filter((version) => version.yanked || version.sourceYanked)}
+        <div class="detail-grid">
+          <div class="detail-main">
+            <section class="details">
+              {#if project.description || entry.description}
+                <p class="pkg-desc">{project.description || entry.description}</p>
+              {/if}
 
-            {#if data.deprecated}<p class="notice">{data.deprecated}</p>{/if}
+              <ul class="links">
+                {#if project.repositoryUrl}
+                  <li>
+                    <a
+                      href={project.repositoryUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={project.repositoryUrl}>{shortRepo(project.repositoryUrl)}</a>
+                  </li>
+                {/if}
+                {#if project.projectUrl}
+                  <li>
+                    <a
+                      href={project.projectUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={project.projectUrl}>{t.project}</a>
+                  </li>
+                {/if}
+                <li>
+                  <a
+                    href={`${INDEX}/sei/${encodeURIComponent(entry.name)}.json`}
+                    target="_blank"
+                    rel="noopener noreferrer">{t.indexJson}</a>
+                </li>
+              </ul>
 
-            <dl class="facts">
-              {#if project.authors?.length}
-                <div><dt>{t.authors}</dt><dd>{project.authors.join(', ')}</dd></div>
+              {#if entry.deprecated || data.deprecated}
+                <div class="notice danger">
+                  <h4>{t.packageDeprecated}</h4>
+                  <p>{data.deprecated || entry.deprecated}</p>
+                </div>
               {/if}
-              {#if project.license}
-                <div><dt>{t.license}</dt><dd>{project.license}</dd></div>
+              {#if active?.deprecated}
+                <div class="notice danger">
+                  <h4>{t.versionDeprecated}</h4>
+                  <p>{active.deprecated}</p>
+                </div>
               {/if}
-              {#if project.projectUrl}
-                <div><dt>{t.project}</dt><dd><a href={project.projectUrl}>{project.projectUrl}</a></dd></div>
+              {#if advisory}
+                <div class={`notice ${advisory.severity === 'critical' ? 'danger' : ''}`}>
+                  <h4>{t.advisoryTitle(t.advisory[advisory.severity] ?? advisory.severity)}</h4>
+                  {#if advisory.url}
+                    <p>
+                      <a href={advisory.url} target="_blank" rel="noopener noreferrer">{advisory.url}</a>
+                    </p>
+                  {/if}
+                </div>
               {/if}
-              {#if project.repositoryUrl}
-                <div><dt>{t.source}</dt><dd><a href={project.repositoryUrl}>{project.repositoryUrl}</a></dd></div>
+              {#if active && isYanked(active)}
+                <div class="notice muted-note">
+                  <h4>{t.yankedTitle}</h4>
+                  <p>{t.yankedNotice}</p>
+                </div>
               {/if}
-            </dl>
 
-            <h3 id="versions">{t.versions} <span class="badge">{rows.length}</span></h3>
-            {#if rows.length === 0}
-              <p class="muted">{t.noVersions}</p>
-            {:else}
-              <table class="versions">
-                <thead>
-                  <tr>
-                    <th scope="col">{t.versions}</th>
-                    <th scope="col">{t.rids}</th>
-                    <th scope="col">{t.prerequisites}</th>
-                    <th scope="col"><span class="sr-only">{t.install}</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {#each live as version (version.version)}
-                    {@const command = commandFor(entry.name, version.version)}
-                    <tr>
-                      <td>
-                        <code>{version.version}</code>
-                        {#if version.advisory}
-                          <span class={`badge ${version.advisory.severity === 'critical' ? 'red' : 'orange'}`}>
-                            {t.advisory[version.advisory.severity] ?? version.advisory.severity}
-                          </span>
+              <dl class="stats">
+                <div>
+                  <dt>{t.license}</dt>
+                  <dd>{project.license || entry.license || '—'}</dd>
+                </div>
+                <div>
+                  <dt>{t.dependencies}</dt>
+                  <dd>{active ? mergeRelations(active, 'dependencies').length : 0}</dd>
+                </div>
+                <div>
+                  <dt>{t.size}</dt>
+                  <dd>{active ? formatBytes(artifactSize(active)) : '—'}</dd>
+                </div>
+                <div>
+                  <dt>{t.rids}</dt>
+                  <dd>{active ? rids(active).join(', ') || t.allPlatforms : '—'}</dd>
+                </div>
+                <div>
+                  <dt>{t.liveVersions}</dt>
+                  <dd>{live.length}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="install-section">
+              <h3 class="sr-only">{t.installTitle}</h3>
+              <div class="install-box">
+                <button
+                  type="button"
+                  class="copy"
+                  aria-label={t.copyHint(command)}
+                  onclick={() => copy(command, installKey)}
+                >{copied === installKey ? t.copied : t.copy}</button>
+                <span class="prompt" aria-hidden="true">$</span>
+                <code>{command}</code>
+              </div>
+            </section>
+
+            {#if active}
+              <section class="artifacts">
+                <h3 class="section-title">
+                  {t.artifacts} <code>{active.version}</code>
+                </h3>
+                {#if !(active.artifacts?.length)}
+                  <p class="muted small">{t.noArtifacts}</p>
+                {:else}
+                  <ul class="artifact-list">
+                    {#each active.artifacts as artifact, index (`${active.version}-${index}`)}
+                      {@const external = externalOf(artifact)}
+                      {@const artifactGroups = artifactRelationGroups(artifact)}
+                      <li class="artifact">
+                        <div class="artifact-head">
+                          <span class="platform">{artifact.rid ?? t.allPlatforms}</span>
+                          {#if artifact.layout}
+                            <span class="dim small">{artifact.layout}</span>
+                          {/if}
+                          <span class="grow"></span>
+                          {#if artifact.source?.size}
+                            <span class="artifact-size small">{formatBytes(artifact.source.size)}</span>
+                          {/if}
+                          {#if artifact.source?.url}
+                            <a
+                              class="source-link"
+                              href={artifact.source.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={artifact.source.url}>{t.sourceArchive}</a>
+                          {/if}
+                        </div>
+                        {#each artifactGroups as group (group.label)}
+                          <div class="artifact-line">
+                            <span class="label">{group.label}</span>
+                            <code>
+                              {group.items
+                                .map((item) => `${item.name} ${item.version ?? '*'}`)
+                                .join('  ')}
+                            </code>
+                          </div>
+                        {/each}
+                        {#if artifact.source?.sha256}
+                          {@const shaKey = `sha-${entry.name}-${active.version}-${index}`}
+                          <div class="artifact-sha">
+                            <span class="dim small">sha256</span>
+                            <code title={artifact.source.sha256}>{artifact.source.sha256}</code>
+                            <button
+                              type="button"
+                              class="copy"
+                              aria-label={t.copyHint(artifact.source.sha256)}
+                              onclick={() => copy(artifact.source.sha256, shaKey)}
+                            >{copied === shaKey ? t.copied : t.copy}</button>
+                          </div>
                         {/if}
-                        {#if version.deprecated}<span class="badge orange">{t.deprecated}</span>{/if}
-                      </td>
-                      <td class="dim">{rids(version).join(', ') || t.allPlatforms}</td>
-                      <td class="dim">{prerequisites(version).join(', ') || '—'}</td>
-                      <td class="cell-action">
-                        <button
-                          type="button"
-                          class="copy"
-                          aria-label={t.copyHint(command)}
-                          onclick={() => copy(command, `${entry.name}@${version.version}`)}
-                        >{copied === `${entry.name}@${version.version}` ? t.copied : t.copy}</button>
-                      </td>
-                    </tr>
-                  {/each}
-                </tbody>
-              </table>
-              {#if yanked.length}
-                <details class="yanked">
-                  <summary>{t.yankedGroup(yanked.length)}</summary>
-                  <ul class="versions-plain">
-                    {#each yanked as version (version.version)}
-                      <li><code>{version.version}</code><span class="badge gray">{t.yanked}</span></li>
+                        {#if external}
+                          <div class="artifact-line">
+                            <span class="label">{t.externalLabel}</span>
+                            <span class="dim small">
+                              {t.external(
+                                external.files ?? 0,
+                                external.archives ?? 0,
+                                formatBytes(external.size ?? 0),
+                              )}{#if external.hosts?.length}{` · ${external.hosts.join(', ')}`}{/if}
+                            </span>
+                          </div>
+                        {/if}
+                      </li>
                     {/each}
                   </ul>
-                </details>
-              {/if}
+                {/if}
+              </section>
             {/if}
-          {/if}
-        </section>
+          </div>
 
-        <aside class="detail-side">
-          {#if entry.tags?.length}
-            <h3>{t.tag}</h3>
-            <div class="chips">
-              {#each entry.tags as item (item)}
-                <button type="button" class="chip" onclick={() => openTag(item)}>#{item}</button>
-              {/each}
-            </div>
-          {/if}
-          {#if entry.version}<p class="dim small">{t.latest}: <code>{entry.version}</code></p>{/if}
-        </aside>
-      </div>
+          <aside class="detail-side">
+            <details class="side-card" open>
+              <summary>{t.versions} <span class="dim">({rows.length})</span></summary>
+              <div class="side-body">
+                {#if rows.length === 0}
+                  <p class="muted small">{t.noVersions}</p>
+                {:else}
+                  {#if live.length}
+                    <ul class="version-list">
+                      {#each live as version (version.version)}
+                        {@const itemAdvisory = advisoryOf(version)}
+                        <li>
+                          <button
+                            type="button"
+                            class="version-item"
+                            class:on={active?.version === version.version}
+                            aria-pressed={active?.version === version.version}
+                            onclick={() => (selectedVersion = version.version)}
+                          >
+                            <span class="version-line">
+                              <code>{version.version}</code>
+                              {#if version.version === entry.version}
+                                <span class="badge accent">{t.latest}</span>
+                              {/if}
+                              {#if version.deprecated}
+                                <span class="badge orange">{t.deprecated}</span>
+                              {/if}
+                              {#if itemAdvisory}
+                                <span
+                                  class={`badge ${itemAdvisory.severity === 'critical' ? 'red' : 'orange'}`}
+                                >
+                                  {t.advisory[itemAdvisory.severity] ?? itemAdvisory.severity}
+                                </span>
+                              {/if}
+                            </span>
+                            <span class="version-platforms">
+                              {rids(version).join(', ') || t.allPlatforms}
+                            </span>
+                          </button>
+                        </li>
+                      {/each}
+                    </ul>
+                  {/if}
+                  {#if yanked.length}
+                    <details class="yanked">
+                      <summary>{t.yankedGroup(yanked.length)}</summary>
+                      <ul class="version-list">
+                        {#each yanked as version (version.version)}
+                          {@const itemAdvisory = advisoryOf(version)}
+                          <li>
+                            <button
+                              type="button"
+                              class="version-item"
+                              class:on={active?.version === version.version}
+                              aria-pressed={active?.version === version.version}
+                              onclick={() => (selectedVersion = version.version)}
+                            >
+                              <span class="version-line">
+                                <code>{version.version}</code>
+                                {#if version.version === entry.version}
+                                  <span class="badge accent">{t.latest}</span>
+                                {/if}
+                                <span class="badge gray">{t.yanked}</span>
+                                {#if itemAdvisory}
+                                  <span
+                                    class={`badge ${itemAdvisory.severity === 'critical' ? 'red' : 'orange'}`}
+                                  >
+                                    {t.advisory[itemAdvisory.severity] ?? itemAdvisory.severity}
+                                  </span>
+                                {/if}
+                              </span>
+                              <span class="version-platforms">
+                                {rids(version).join(', ') || t.allPlatforms}
+                              </span>
+                            </button>
+                          </li>
+                        {/each}
+                      </ul>
+                    </details>
+                  {/if}
+                {/if}
+              </div>
+            </details>
+
+            {#if active && groups.length}
+              <details class="side-card" open>
+                <summary>{t.dependencies} <span class="dim">({active.version})</span></summary>
+                <div class="side-body">
+                  {#each groups as group (group.label)}
+                    <div class="dep-group">
+                      <h4 class="dep-heading">{group.label}</h4>
+                      <ul class="dep-list">
+                        {#each group.items as relation (`${relation.name} ${relation.version ?? ''}`)}
+                          <li class="dep-row">
+                            {#if knownNames.has(relation.name)}
+                              <a
+                                class="dep-name"
+                                href={`?sei=${encodeURIComponent(relation.name)}`}
+                                title={relation.name}
+                                onclick={(event) => {
+                                  event.preventDefault();
+                                  openDetail(relation.name);
+                                }}>{relation.name}</a>
+                            {:else}
+                              <span class="dep-name plain" title={relation.name}>{relation.name}</span>
+                            {/if}
+                            <code class="dep-range" title={relation.version ?? '*'}>{relation.version ?? '*'}</code>
+                          </li>
+                        {/each}
+                      </ul>
+                    </div>
+                  {/each}
+                </div>
+              </details>
+            {/if}
+
+            {#if tags.length}
+              <details class="side-card" open>
+                <summary>{t.tag}</summary>
+                <div class="side-body">
+                  <div class="chips">
+                    {#each tags as item (item)}
+                      <button type="button" class="tag" onclick={() => openTag(item)}>#{item}</button>
+                    {/each}
+                  </div>
+                </div>
+              </details>
+            {/if}
+
+            {#if data.maintainers?.length}
+              <details class="side-card" open>
+                <summary>{t.maintainers}</summary>
+                <div class="side-body">
+                  <ul class="maintainer-list">
+                    {#each data.maintainers as maintainer (maintainer)}
+                      {@const link = maintainerLink(maintainer)}
+                      <li>
+                        {#if link}
+                          <a href={link} target="_blank" rel="noopener noreferrer">{maintainer}</a>
+                        {:else}
+                          <span>{maintainer}</span>
+                        {/if}
+                      </li>
+                    {/each}
+                  </ul>
+                </div>
+              </details>
+            {/if}
+          </aside>
+        </div>
+      {/if}
     {/if}
   </div>
 {:else}
@@ -1300,151 +1668,437 @@
     content: '← ';
   }
 
-  .detail-head {
-    display: flex;
-    gap: 0.9rem;
-    align-items: flex-start;
-    padding-bottom: 1rem;
+  .pkg-header {
+    display: grid;
+    gap: 0.35rem;
+    padding-bottom: 0.9rem;
     border-bottom: 1px solid var(--sl-color-hairline);
   }
 
-  .detail-title {
+  .pkg-title {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .pkg-name {
+    margin: 0;
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-3xl);
+    font-weight: 650;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .byline {
+    margin: 0;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+
+  .detail-state {
+    margin-top: 1rem;
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-areas:
+      'details'
+      'install'
+      'side'
+      'artifacts';
+    gap: 1.25rem 1.5rem;
+    padding-top: 1rem;
+  }
+
+  @media (min-width: 60rem) {
+    .detail-grid {
+      grid-template-columns: minmax(0, 1fr) 19rem;
+      grid-template-areas:
+        'details side'
+        'install side'
+        'artifacts side';
+      align-items: start;
+    }
+
+    .detail-side {
+      position: sticky;
+      top: calc(var(--sl-nav-height) + 1rem);
+      max-height: calc(100vh - var(--sl-nav-height) - 2rem);
+      overflow-y: auto;
+    }
+  }
+
+  /* The wrapper only groups the left column in markup; the grid places each
+     section, so the sidebar comes before artifacts on narrow screens. */
+  .detail-main {
+    display: contents;
+  }
+
+  .details {
+    grid-area: details;
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .install-section {
+    grid-area: install;
+    min-width: 0;
+  }
+
+  .artifacts {
+    grid-area: artifacts;
+    display: grid;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  .pkg-desc {
+    max-width: 42rem;
+    margin: 0;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-base);
+    line-height: 1.55;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--sl-text-sm);
+  }
+
+  .links a {
+    color: var(--sl-color-text-accent);
+    text-decoration: none;
+  }
+
+  .links a:hover {
+    text-decoration: underline;
+  }
+
+  .links a::after {
+    content: ' ↗';
+    font-size: 0.8em;
+  }
+
+  .notice {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--sl-color-orange);
+    border-radius: 0.4rem;
+    background: color-mix(in oklab, var(--sl-color-orange) 10%, transparent);
+    color: var(--sl-color-orange-high);
+    font-size: var(--sl-text-sm);
+  }
+
+  .notice.danger {
+    border-color: var(--sl-color-red);
+    background: color-mix(in oklab, var(--sl-color-red) 10%, transparent);
+    color: var(--sl-color-red-high);
+  }
+
+  .notice.muted-note {
+    border-color: var(--sl-color-hairline);
+    background: color-mix(in oklab, var(--sl-color-bg) 94%, var(--sl-color-accent-low));
+    color: var(--sl-color-gray-2);
+  }
+
+  .notice h4 {
+    margin: 0;
+    font-size: var(--sl-text-sm);
+    font-weight: 650;
+  }
+
+  .notice p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .notice a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    gap: 0.8rem 1rem;
+    margin: 0.25rem 0 0;
+    padding: 0.85rem 0;
+    border-block: 1px solid var(--sl-color-hairline);
+  }
+
+  .stats div {
+    display: grid;
+    gap: 0.15rem;
+    align-content: start;
+    min-width: 0;
+  }
+
+  .stats dt {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .stats dd {
+    margin: 0;
+    color: var(--sl-color-text);
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-sm);
+    overflow-wrap: break-word;
+  }
+
+  .section-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0 0 0.5rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+    font-weight: 650;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .section-title code {
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+    text-transform: none;
+  }
+
+  .install-box {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.45rem;
+    background: color-mix(in oklab, var(--sl-color-bg) 94%, var(--sl-color-accent-low));
+    font-size: var(--sl-text-sm);
+  }
+
+  .install-box .prompt {
+    color: var(--sl-color-gray-3);
+    font-family: var(--sl-font-mono);
+    user-select: none;
+  }
+
+  .install-box code {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--sl-font-mono);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .artifact-list {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .artifact {
+    display: grid;
+    gap: 0.3rem;
+    padding: 0.6rem 0.7rem;
+    border: 1px solid var(--sl-color-hairline);
+    background: color-mix(in oklab, var(--sl-color-bg) 96%, var(--sl-color-accent-low));
+    font-size: var(--sl-text-sm);
+  }
+
+  .artifact-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+  }
+
+  .artifact-head .platform {
+    padding: 0.05rem 0.4rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.3rem;
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+  }
+
+  .artifact-head .grow {
+    flex: 1;
+  }
+
+  .artifact-size {
+    font-family: var(--sl-font-mono);
+  }
+
+  .source-link {
+    color: var(--sl-color-text-accent);
+    font-size: var(--sl-text-xs);
+    text-decoration: none;
+  }
+
+  .source-link:hover {
+    text-decoration: underline;
+  }
+
+  .source-link::after {
+    content: ' ↗';
+  }
+
+  .artifact-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3rem 0.5rem;
+    min-width: 0;
+  }
+
+  .artifact-line .label {
+    min-width: 4.5rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  .artifact-line code,
+  .artifact-sha code {
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+    overflow-wrap: anywhere;
+  }
+
+  .artifact-sha {
+    display: flex;
     align-items: center;
     gap: 0.4rem;
     min-width: 0;
   }
 
-  .detail-title h2 {
-    width: 100%;
-    margin: 0;
-    font-size: var(--sl-text-3xl);
-    overflow-wrap: anywhere;
-  }
-
-  .lede {
-    width: 100%;
-    margin: 0.2rem 0 0;
-    color: var(--sl-color-text);
-  }
-
-  .detail-grid {
-    display: grid;
-    gap: 1.5rem;
-    padding-top: 1rem;
-  }
-
-  @media (min-width: 50rem) {
-    .detail-grid {
-      grid-template-columns: minmax(0, 1fr) 15rem;
-      align-items: start;
-    }
-  }
-
-  .detail-main {
-    display: grid;
-    gap: 0.8rem;
-    min-width: 0;
-  }
-
-  .install {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 0.6rem;
-    border: 1px solid var(--sl-color-hairline);
-    background: var(--sl-color-bg-inline-code);
-    font-size: var(--sl-text-sm);
-  }
-
-  .install code {
+  .artifact-sha code {
     flex: 1;
+    min-width: 0;
     overflow: hidden;
+    color: var(--sl-color-gray-3);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .field-label {
-    color: var(--sl-color-text-accent);
-    font-size: var(--sl-text-xs);
-    font-weight: 650;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  h3 {
-    margin: 0;
-    font-size: var(--sl-text-sm);
-    font-weight: 650;
-  }
-
-  .facts {
+  .detail-side {
+    grid-area: side;
     display: grid;
-    gap: 0.25rem;
-    margin: 0;
-    font-size: var(--sl-text-sm);
+    gap: 1.1rem;
+    align-content: start;
+    min-width: 0;
   }
 
-  .facts div {
+  .side-card {
+    display: block;
+    min-width: 0;
+  }
+
+  .side-card summary {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  .facts dt {
-    min-width: 5rem;
-    color: var(--sl-color-gray-3);
-  }
-
-  .facts dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .versions {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--sl-text-sm);
-  }
-
-  .versions th,
-  .versions td {
-    padding: 0.4rem 0.5rem;
-    border-bottom: 1px solid var(--sl-color-hairline);
-    text-align: start;
-    vertical-align: middle;
-  }
-
-  .versions th {
+    align-items: center;
+    gap: 0.35rem;
     color: var(--sl-color-gray-3);
     font-size: var(--sl-text-xs);
-    font-weight: 600;
+    font-weight: 650;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    list-style: none;
+    cursor: pointer;
   }
 
-  .versions tbody tr:hover {
+  .side-card summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .side-card summary::before {
+    content: '▾';
+    width: 0.7rem;
+    font-size: 0.7rem;
+    line-height: 1;
+  }
+
+  .side-card:not([open]) summary::before {
+    content: '▸';
+  }
+
+  .side-card[open] summary {
+    margin-bottom: 0.45rem;
+  }
+
+  .side-body {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    padding-inline-start: 1.05rem;
+  }
+
+  .version-list {
+    display: grid;
+    gap: 0.15rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .version-item {
+    display: grid;
+    gap: 0.1rem;
+    width: 100%;
+    padding: 0.3rem 0.4rem;
+    border: 1px solid transparent;
+    border-radius: 0.35rem;
+    background: none;
+    color: var(--sl-color-text);
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .version-item:hover {
     background: color-mix(in oklab, var(--sl-color-bg) 92%, var(--sl-color-accent-low));
   }
 
-  .cell-action {
-    width: 1%;
-    text-align: end;
+  .version-item.on {
+    border-color: var(--sl-color-accent-high);
+    background: var(--sl-color-accent-low);
   }
 
-  .versions-plain {
+  .version-line {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0.4rem 0 0;
-    padding: 0;
-    list-style: none;
-    font-size: var(--sl-text-xs);
-  }
-
-  .versions-plain li {
-    display: inline-flex;
     align-items: center;
     gap: 0.3rem;
+  }
+
+  .version-line code {
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-sm);
+  }
+
+  .version-platforms {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+    overflow-wrap: anywhere;
+  }
+
+  .badge.accent {
+    border-color: var(--sl-color-accent);
+    color: var(--sl-color-text-accent);
   }
 
   .yanked summary {
@@ -1453,18 +2107,60 @@
     cursor: pointer;
   }
 
-  .notice {
-    margin: 0;
-    padding: 0.4rem 0.5rem;
-    border-inline-start: 2px solid var(--sl-color-orange);
-    color: var(--sl-color-orange-high);
-    font-size: var(--sl-text-sm);
+  .dep-group {
+    display: grid;
+    gap: 0.15rem;
   }
 
-  .detail-side {
+  .dep-heading {
+    margin: 0;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+  }
+
+  .dep-list {
     display: grid;
+    gap: 0.1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dep-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
     gap: 0.5rem;
-    align-content: start;
+    min-width: 0;
+    font-size: var(--sl-text-xs);
+  }
+
+  .dep-name {
+    overflow: hidden;
+    color: var(--sl-color-text-accent);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dep-name:hover {
+    text-decoration: underline;
+  }
+
+  .dep-name.plain {
+    color: var(--sl-color-text);
+  }
+
+  .dep-range {
+    flex: none;
+    max-width: 50%;
+    overflow: hidden;
+    color: var(--sl-color-gray-3);
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .chips {
@@ -1473,19 +2169,29 @@
     gap: 0.3rem;
   }
 
-  .chip {
-    padding: 0.05rem 0.45rem;
-    border: 1px solid var(--sl-color-hairline);
-    background: none;
-    color: var(--sl-color-gray-2);
-    font: inherit;
-    font-size: var(--sl-text-xs);
-    cursor: pointer;
+  .maintainer-list {
+    display: grid;
+    gap: 0.2rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .chip:hover {
-    border-color: var(--sl-color-accent-high);
+  .maintainer-list a,
+  .maintainer-list span {
     color: var(--sl-color-text-accent);
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .maintainer-list span {
+    color: var(--sl-color-gray-2);
+  }
+
+  .maintainer-list a:hover {
+    text-decoration: underline;
   }
 
   @media (max-width: 40rem) {
