@@ -1,0 +1,23 @@
+---
+title: Migrate from 2.0.2 to 2.1
+description: Move a 2.0.2 install to the 2.1 line.
+---
+
+The 2.1 line ships `PluginManager` v2.1.0 and `HostingShim` v2.1.4. The hosting contract stays at version 3, so the 2.0.2 core and carrier do not refuse each other; update the core first so the new carrier finds the manager accessor it expects.
+
+`PluginManager` v2.1.0 adds `PluginManagerAccessor` to `CarrierServices`, so carrier components can resolve the manager, plus the read-only `OwnsPluginSet` and `PluginsRoot` properties. These are additive; plugin and loader packages need no change at this step.
+
+`HostingShim` v2.1.0 adds the self-hosted Windows operator command `hosihikari list|enable|disable|load|unload|reload`. The name argument is the package directory name under `plugins/`; `load` leaves the plugin disabled. Self-hosted Linux keeps an empty carrier group in 2.1.
+
+Every carrier archive in `HostingShim` v2.1.4 requires core `[2.1.0,3.0.0)`. Use `HostingShim` v2.1.4: v2.1.1 and v2.1.2 fixed that range across all five artifacts, and v2.1.4 fixes command-adapter disposal so plugin load contexts reclaim on shutdown; it also adds the cancellable `PlayerInteractEvent` on Endstone.
+
+The 2.1.x releases are `.zip` archives. Releases after FX-0070 use tar+gzip `.sei` archives.
+
+## Steps
+
+1. Stop the server.
+2. Replace the core archive with `hosihikari-core-2.1.0.zip` and extract it into the server root.
+3. Replace the carrier archive for your platform with its 2.1.4 build (`hosihikari-levilamina-windows-x64.zip`, `hosihikari-endstone-windows-x64.zip`, `hosihikari-endstone-linux-x64.zip`, `hosihikari-selfhosted-linux-x64.zip`, or `hosihikari-selfhosted-windows-x64.zip`) and extract it into the server root.
+4. Start the server. On self-hosted Windows, run `hosihikari list` to check the command surface.
+
+With Seiko, add the matching `hosihikari-hosting-*` bundle at 2.1.4; its declared dependency installs core `[2.1.0,3.0.0)` first and the bundle selects the carrier for the platform.

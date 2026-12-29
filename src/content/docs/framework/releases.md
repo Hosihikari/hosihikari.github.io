@@ -3,19 +3,29 @@ title: Releases
 description: Published versions of the framework, loaders, and templates.
 ---
 
-The current release line was published on 5 December 2026.
+The current release line was published on 17 December 2026.
 
 | Component                                                                                 | Version | Distribution                               |
 | ----------------------------------------------------------------------------------------- | ------- | ------------------------------------------ |
 | [PluginAbstractions](https://www.nuget.org/packages/Hosihikari.Plugin.Abstractions/2.0.2) | 2.0.2   | NuGet                                      |
-| [PluginManager](https://github.com/HosihikariFramework/PluginManager/releases/tag/v2.0.2) | v2.0.2  | Release archive, NuGet, sei                |
-| [HostingShim](https://github.com/HosihikariFramework/HostingShim/releases/tag/v2.0.2)     | v2.0.2  | Release archive, five carrier targets, sei |
+| [PluginManager](https://github.com/HosihikariFramework/PluginManager/releases/tag/v2.1.0) | v2.1.0  | Release archive, NuGet, sei                |
+| [HostingShim](https://github.com/HosihikariFramework/HostingShim/releases/tag/v2.1.4)     | v2.1.4  | Release archive, five carrier targets, sei |
 | [C# Loader](https://github.com/HosihikariFramework/CSharpLoader/releases/tag/v2.0.1)      | v2.0.1  | Release archive, sei                       |
 | [F# Loader](https://github.com/HosihikariFramework/FSharpLoader/releases/tag/v2.0.1)      | v2.0.1  | Release archive, sei                       |
 | [RPC Loader](https://github.com/HosihikariFramework/RpcLoader/releases/tag/v2.0.1)        | v2.0.1  | Release archive, sei                       |
 | [Plugin.Build](https://www.nuget.org/packages/Hosihikari.Plugin.Build/1.2.0)              | 1.2.0   | NuGet                                      |
 | [Testing](https://www.nuget.org/packages/Hosihikari.Testing/1.1.0)                        | 1.1.0   | NuGet                                      |
 | [Plugin templates](https://www.nuget.org/packages/Hosihikari.Plugin.Templates/1.1.0)      | 1.1.0   | `dotnet new`                               |
+
+## 2.1.4
+
+- `HostingShim` v2.1.4 fixes the command adapters retaining plugin handler delegates after disposal, so plugin load contexts reclaim on shutdown; it also adds the cancellable `PlayerInteractEvent` on Endstone.
+- `HostingShim` v2.1.1 and v2.1.2 fix the `sei.json` core range to `[2.1.0,3.0.0)` across all five artifacts; v2.1.3 updates the projection payload pins. The hosting contract stays at version 3.
+
+## 2.1.0
+
+- `PluginManager` v2.1.0 adds the `PluginManagerAccessor` service, so carrier components can resolve the manager through `CarrierServices`, plus the read-only `OwnsPluginSet` and `PluginsRoot` properties. The hosting contract stays at version 3.
+- `HostingShim` v2.1.0 adds the self-hosted Windows operator command `hosihikari list|enable|disable|load|unload|reload` with its Bedrock command adapter and management component. Its self-hosted Windows archive requires core `[2.1.0,3.0.0)`.
 
 ## 1.3.0
 
@@ -87,11 +97,11 @@ dotnet add package Hosihikari.Testing --version 1.1.0
 dotnet new install Hosihikari.Plugin.Templates::1.1.0
 ```
 
-Server components ship as tar+gzip `.sei` archives: download the carrier for your platform, the core archive, and any loader archives, then extract them into the server root (`tar -xzf <archive>.sei -C <server root>`). See [Installing on LeviLamina](/framework/server/install/levilamina/), [Installing on Endstone](/framework/server/install/endstone/), [self-hosted Linux](/framework/server/install/selfhosted/), and [self-hosted Windows](/framework/server/install/selfhosted-windows/).
+Server components ship as GitHub release archives extracted into the server root: the 2.1.x releases are `.zip` archives, and the `.sei` archives introduced by FX-0070 are extracted with `tar -xzf <archive>.sei -C <server root>`. See [Installing on LeviLamina](/framework/server/install/levilamina/), [Installing on Endstone](/framework/server/install/endstone/), [self-hosted Linux](/framework/server/install/selfhosted/), and [self-hosted Windows](/framework/server/install/selfhosted-windows/).
 
 The [Seiko](/seiko/) index also lists the core and the loaders as seis; Seiko installs the core when a loader is added.
 
 ## Compatibility
 
-PluginManager v2.0.2 and HostingShim v2.0.2 use hosting contract version 3.
+PluginManager v2.1.0 and HostingShim v2.1.4 use hosting contract version 3. HostingShim v2.1.4 requires core `[2.1.0,3.0.0)`.
 Plugins are built against Hosihikari.Plugin.Abstractions `[2.0.1,3.0.0)` and declare `apiVersion` 3 with manifest `schemaVersion` 1. Every plugin manifest must declare the `hosihikari` dependency. A 1.x package is refused before load; see [Migrate from 1.x to 2.0](/framework/migrate/v2/).

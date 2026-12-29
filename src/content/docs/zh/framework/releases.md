@@ -3,19 +3,29 @@ title: 发布记录
 description: 星光框架、加载器与模板的已发布版本。
 ---
 
-当前功能线发布于 2026 年 12 月 5 日。
+当前功能线发布于 2026 年 12 月 17 日。
 
 | 组件                                                                                      | 版本   | 分发方式                        |
 | ----------------------------------------------------------------------------------------- | ------ | ------------------------------- |
 | [PluginAbstractions](https://www.nuget.org/packages/Hosihikari.Plugin.Abstractions/2.0.2) | 2.0.2  | NuGet                           |
-| [PluginManager](https://github.com/HosihikariFramework/PluginManager/releases/tag/v2.0.2) | v2.0.2 | Release 归档、NuGet、sei        |
-| [HostingShim](https://github.com/HosihikariFramework/HostingShim/releases/tag/v2.0.2)     | v2.0.2 | Release 归档，五个载体目标、sei |
+| [PluginManager](https://github.com/HosihikariFramework/PluginManager/releases/tag/v2.1.0) | v2.1.0 | Release 归档、NuGet、sei        |
+| [HostingShim](https://github.com/HosihikariFramework/HostingShim/releases/tag/v2.1.4)     | v2.1.4 | Release 归档，五个载体目标、sei |
 | [C# Loader](https://github.com/HosihikariFramework/CSharpLoader/releases/tag/v2.0.1)      | v2.0.1 | Release 归档、sei               |
 | [F# Loader](https://github.com/HosihikariFramework/FSharpLoader/releases/tag/v2.0.1)      | v2.0.1 | Release 归档、sei               |
 | [RPC Loader](https://github.com/HosihikariFramework/RpcLoader/releases/tag/v2.0.1)        | v2.0.1 | Release 归档、sei               |
 | [Plugin.Build](https://www.nuget.org/packages/Hosihikari.Plugin.Build/1.2.0)              | 1.2.0  | NuGet                           |
 | [Testing](https://www.nuget.org/packages/Hosihikari.Testing/1.1.0)                        | 1.1.0  | NuGet                           |
 | [插件模板](https://www.nuget.org/packages/Hosihikari.Plugin.Templates/1.1.0)              | 1.1.0  | `dotnet new`                    |
+
+## 2.1.4
+
+- `HostingShim` v2.1.4 修好命令适配器在释放后仍持有插件 handler 委托的问题，停服时插件装载上下文可以回收；同时为 Endstone 增加可取消的 `PlayerInteractEvent`。
+- `HostingShim` v2.1.1 与 v2.1.2 把五份附件的 `sei.json` 核心范围统一修到 `[2.1.0,3.0.0)`；v2.1.3 更新投影载荷钉值。入口契约仍为版本 3。
+
+## 2.1.0
+
+- `PluginManager` v2.1.0 加入 `PluginManagerAccessor` 服务，载体组件可以经 `CarrierServices` 解析管理器；另加只读的 `OwnsPluginSet` 与 `PluginsRoot`。入口契约仍为版本 3。
+- `HostingShim` v2.1.0 加入自持态 Windows 操作员命令 `hosihikari list|enable|disable|load|unload|reload` 及其 Bedrock 命令适配器与管理组件。自持态 Windows 归档要求核心 `[2.1.0,3.0.0)`。
 
 ## 1.3.0
 
@@ -83,11 +93,11 @@ dotnet add package Hosihikari.Testing --version 1.1.0
 dotnet new install Hosihikari.Plugin.Templates::1.1.0
 ```
 
-服务端组件以 tar+gzip `.sei` 归档分发：下载对应平台的载体、核心归档与所需加载器归档，解压到服务端根目录（`tar -xzf <归档>.sei -C <服务端根目录>`）。见[在 LeviLamina 上安装](/zh/framework/server/install/levilamina/)、[在 Endstone 上安装](/zh/framework/server/install/endstone/)、[自持态 Linux](/zh/framework/server/install/selfhosted/)与[自持态 Windows](/zh/framework/server/install/selfhosted-windows/)。
+服务端组件以解压到服务端根目录的 GitHub Release 归档分发：2.1.x 发布是 `.zip` 归档，FX-0070 起的 `.sei` 归档用 `tar -xzf <归档>.sei -C <服务端根目录>` 解压。见[在 LeviLamina 上安装](/zh/framework/server/install/levilamina/)、[在 Endstone 上安装](/zh/framework/server/install/endstone/)、[自持态 Linux](/zh/framework/server/install/selfhosted/)与[自持态 Windows](/zh/framework/server/install/selfhosted-windows/)。
 
 [Seiko](/zh/seiko/) 的索引也收录了核心与加载器；用 Seiko 装加载器时会一并装核心。
 
 ## 兼容
 
-PluginManager v2.0.2 与 HostingShim v2.0.2 使用入口契约版本 3。
+PluginManager v2.1.0 与 HostingShim v2.1.4 使用入口契约版本 3。HostingShim v2.1.4 要求核心 `[2.1.0,3.0.0)`。
 插件按 Hosihikari.Plugin.Abstractions `[2.0.1,3.0.0)` 构建，声明 `apiVersion` 3 与清单 `schemaVersion` 1。每个插件清单都必须声明 `hosihikari` 依赖。1.x 的包在载入前拒载，见[从 1.x 迁到 2.0](/zh/framework/migrate/v2/)。
