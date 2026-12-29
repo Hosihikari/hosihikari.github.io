@@ -405,7 +405,6 @@
       <p class="muted">{t.notFound} <a href={INDEX_PAGE}>{INDEX_PAGE}</a></p>
     {:else}
       <header class="detail-head">
-        <span class="avatar big" aria-hidden="true">{entry.name.slice(0, 1).toUpperCase()}</span>
         <div class="detail-title">
           <h2>{entry.name}</h2>
           {#if entry.unlisted}<span class="badge gray">{t.unlisted}</span>{/if}
@@ -707,15 +706,6 @@
             {@const href = `?sei=${encodeURIComponent(entry.name)}`}
             {@const data = rowData(entry.name)}
             <li class="row">
-              <a
-                class="avatar"
-                href={href}
-                aria-hidden="true"
-                tabindex="-1"
-                onclick={(event) => {
-                  event.preventDefault();
-                  openDetail(entry.name);
-                }}>{entry.name.slice(0, 1).toUpperCase()}</a>
               <div class="row-body">
                 <div class="row-head">
                   <a
@@ -1077,7 +1067,6 @@
     display: flex;
     gap: 0.9rem;
     align-items: flex-start;
-    min-height: 8.8rem;
     overflow: hidden;
     padding: 0.85rem;
     border: 1px solid var(--sl-color-hairline);
@@ -1105,21 +1094,6 @@
 
   .row:hover {
     border-color: var(--sl-color-accent-high);
-  }
-
-  .avatar {
-    display: grid;
-    flex: none;
-    align-self: flex-start;
-    place-items: center;
-    width: 3.8rem;
-    height: 3.8rem;
-    border: 1px solid var(--sl-color-hairline);
-    background: var(--sl-color-accent-low);
-    color: var(--sl-color-text-accent);
-    font-size: var(--sl-text-lg);
-    font-weight: 700;
-    text-decoration: none;
   }
 
   .row-body {
@@ -1515,12 +1489,6 @@
   }
 
   @media (max-width: 40rem) {
-    .avatar {
-      width: 2.8rem;
-      height: 2.8rem;
-      font-size: var(--sl-text-sm);
-    }
-
     .name {
       font-size: var(--sl-text-base);
     }
