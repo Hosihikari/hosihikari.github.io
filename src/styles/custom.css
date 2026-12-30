@@ -132,6 +132,11 @@ starlight-file-tree .highlight {
   --sl-search-corners: 0;
 }
 
+/* 浏览页是交互控件，正文列沿用无侧栏时的宽度，而不是文档的 45rem。 */
+main:has(.sei-browser) {
+  --sl-content-width: 67.5rem;
+}
+
 /* 顶栏 */
 
 header.header {

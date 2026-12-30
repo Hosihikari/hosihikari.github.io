@@ -658,7 +658,7 @@
                     {#if !active}
                       —
                     {:else if versionRids.length}
-                      {#each versionRids as rid, index (rid)}<span class="rid">{rid}</span>{#if index < versionRids.length - 1}<span>, </span>{/if}{/each}
+                      {#each versionRids as rid, index (rid)}<span class="rid">{rid}{#if index < versionRids.length - 1},{/if}</span>{/each}
                     {:else}
                       {t.allPlatforms}
                     {/if}
@@ -1856,6 +1856,10 @@
 
   .stats dd.platforms .rid {
     white-space: nowrap;
+  }
+
+  .stats dd.platforms .rid:not(:last-child) {
+    margin-inline-end: 0.35em;
   }
 
   .section-title {
