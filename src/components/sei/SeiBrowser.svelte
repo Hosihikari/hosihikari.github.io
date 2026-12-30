@@ -571,6 +571,7 @@
           null}
         {@const advisory = active ? advisoryOf(active) : null}
         {@const groups = active ? relationGroups(active) : []}
+        {@const versionRids = active ? rids(active) : []}
         {@const tags = project.tags ?? entry.tags ?? []}
         {@const command = commandFor(entry.name, active?.version ?? entry.version)}
         {@const installKey = `${entry.name}@${active?.version ?? entry.version ?? ''}`}
@@ -653,7 +654,15 @@
                 </div>
                 <div>
                   <dt>{t.rids}</dt>
-                  <dd>{active ? rids(active).join(', ') || t.allPlatforms : '—'}</dd>
+                  <dd class="platforms">
+                    {#if !active}
+                      —
+                    {:else if versionRids.length}
+                      {#each versionRids as rid, index (rid)}<span class="rid">{rid}</span>{#if index < versionRids.length - 1}<span>, </span>{/if}{/each}
+                    {:else}
+                      {t.allPlatforms}
+                    {/if}
+                  </dd>
                 </div>
                 <div>
                   <dt>{t.liveVersions}</dt>
@@ -1793,7 +1802,6 @@
     gap: 0.2rem;
     padding: 0.5rem 0.65rem;
     border: 1px solid var(--sl-color-orange);
-    border-radius: 0.4rem;
     background: color-mix(in oklab, var(--sl-color-orange) 10%, transparent);
     color: var(--sl-color-orange-high);
     font-size: var(--sl-text-sm);
@@ -1859,6 +1867,10 @@
     overflow-wrap: break-word;
   }
 
+  .stats dd.platforms .rid {
+    white-space: nowrap;
+  }
+
   .section-title {
     display: flex;
     flex-wrap: wrap;
@@ -1884,7 +1896,6 @@
     gap: 0.55rem;
     padding: 0.5rem 0.6rem;
     border: 1px solid var(--sl-color-hairline);
-    border-radius: 0.45rem;
     background: color-mix(in oklab, var(--sl-color-bg) 94%, var(--sl-color-accent-low));
     font-size: var(--sl-text-sm);
   }
@@ -1930,7 +1941,6 @@
   .artifact-head .platform {
     padding: 0.05rem 0.4rem;
     border: 1px solid var(--sl-color-hairline);
-    border-radius: 0.3rem;
     font-family: var(--sl-font-mono);
     font-size: var(--sl-text-xs);
   }
@@ -2060,7 +2070,6 @@
     width: 100%;
     padding: 0.3rem 0.4rem;
     border: 1px solid transparent;
-    border-radius: 0.35rem;
     background: none;
     color: var(--sl-color-text);
     font: inherit;
