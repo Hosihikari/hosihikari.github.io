@@ -1222,11 +1222,8 @@
 
   .facet-panel {
     display: block;
-  }
-
-  .facet-panel[open] {
-    display: grid;
-    gap: 0.75rem;
+    border: 1px solid var(--sl-color-hairline);
+    background: color-mix(in oklab, var(--sl-color-bg) 94%, var(--sl-color-accent-low));
   }
 
   /* Author `display` on the children beats the UA collapse rule. */
@@ -1237,20 +1234,8 @@
   .facet-panel > summary {
     display: none;
     padding: 0.55rem 0.7rem;
-    border: 1px solid var(--sl-color-hairline);
-    background: color-mix(in oklab, var(--sl-color-bg) 94%, var(--sl-color-accent-low));
     font-weight: 700;
     cursor: pointer;
-  }
-
-  .facet-panel > summary::after {
-    content: '⌄';
-    float: inline-end;
-    color: var(--sl-color-gray-3);
-  }
-
-  .facet-panel:not([open]) > summary::after {
-    content: '›';
   }
 
   @media (max-width: 59.99rem) {
@@ -1259,14 +1244,19 @@
     }
 
     .facet-panel[open] > summary {
-      margin-bottom: 0.75rem;
+      border-bottom: 1px solid var(--sl-color-hairline);
     }
   }
 
-  .facets details {
+  /* One frame for the whole panel; sections are divided by rules. */
+  .facet-panel > details,
+  .facet-panel > .toggles {
     padding: 0.55rem 0.7rem 0.6rem;
-    border: 1px solid var(--sl-color-hairline);
-    background: color-mix(in oklab, var(--sl-color-bg) 94%, var(--sl-color-accent-low));
+  }
+
+  .facet-panel > details + details,
+  .facet-panel > details + .toggles {
+    border-top: 1px solid var(--sl-color-hairline);
   }
 
   .facets summary {
@@ -1329,9 +1319,6 @@
   .toggles {
     display: grid;
     gap: 0.35rem;
-    padding: 0.55rem 0.7rem;
-    border: 1px solid var(--sl-color-hairline);
-    background: color-mix(in oklab, var(--sl-color-bg) 94%, var(--sl-color-accent-low));
     font-size: var(--sl-text-xs);
   }
 
