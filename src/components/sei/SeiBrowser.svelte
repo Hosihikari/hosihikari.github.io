@@ -1,5 +1,6 @@
 <script>
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
+  import { animate } from 'motion/mini';
 
   /**
    * The official index is a plain static tree served through jsDelivr instead
@@ -170,9 +171,16 @@
   let route = $state('');
   let selectedVersion = $state('');
   let listPath = $state('./');
+  let listScroll = null;
   let retryToken = $state(0);
   let wide = $state(true);
   let searchInput = $state();
+  let cardOpen = $state({
+    versions: true,
+    dependencies: true,
+    tags: true,
+    maintainers: true,
+  });
 
   const countBy = (pick) => entries.filter(pick).length;
   let tags = $derived(
@@ -252,6 +260,234 @@
     page = 1;
   });
 
+  // Motion (motion.dev) drives the small UI transitions. Everything checks the
+  // reduced-motion preference first, and elements clear inline transforms once
+  // an entrance finishes so sticky/positioned children keep working.
+  const EASE = [0.22, 1, 0.36, 1];
+
+  function reducedMotion() {
+    return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function stickyBottom() {
+    const header = document.querySelector('header.header');
+    return header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+  }
+
+  function scrollToElement(node, { smooth = false, gap = 20 } = {}) {
+    if (!node) return;
+    const top = Math.max(
+      0,
+      window.scrollY + node.getBoundingClientRect().top - stickyBottom() - gap,
+    );
+    window.scrollTo({ top, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' });
+  }
+
+  function isVisible(node) {
+    if (!node) return false;
+    const rect = node.getBoundingClientRect();
+    const top = stickyBottom();
+    return rect.bottom > top && rect.top < window.innerHeight;
+  }
+
+  async function afterRender(callback) {
+    await tick();
+    requestAnimationFrame(callback);
+  }
+
+  // Entering a detail keeps the browser's list scroll offset, which can leave
+  // the package heading above the viewport on a long detail page. Bring the
+  // heading back into view only when it is not already fully visible.
+  function ensureDetailHeadingVisible() {
+    const title = document.querySelector(
+      '.sei-browser .pkg-header .pkg-name, .sei-browser .pkg-header .skeleton-heading',
+    );
+    const header = title?.closest('.pkg-header');
+    if (!title || !header) return;
+    const rect = title.getBoundingClientRect();
+    const top = stickyBottom();
+    if (rect.top >= top && rect.bottom <= window.innerHeight) return;
+    scrollToElement(header, { smooth: true });
+  }
+
+  // Returning to the list restores the pre-detail scroll offset. If the offset
+  // cannot be reached (for example a deep-linked detail has no saved offset and
+  // the list stays where the detail was), bring the search box into view.
+  function restoreListScroll() {
+    const saved = listScroll;
+    const search = document.querySelector('.sei-browser .search-field');
+    if (saved != null) {
+      window.scrollTo({ top: saved, behavior: 'auto' });
+      requestAnimationFrame(() => {
+        if (Math.abs(window.scrollY - saved) > 1 && !isVisible(search)) {
+          scrollToElement(search, { smooth: true });
+        }
+      });
+      return;
+    }
+    if (!isVisible(search)) scrollToElement(search, { smooth: true });
+  }
+
+  function fadeIn(node, { y = 6, duration = 0.22, delay = 0 } = {}) {
+    if (reducedMotion()) return {};
+    const controls = animate(
+      node,
+      { opacity: [0, 1], transform: [`translateY(${y}px)`, 'translateY(0px)'] },
+      { duration, delay, ease: EASE },
+    );
+    controls.finished.then(
+      () => {
+        node.style.removeProperty('transform');
+      },
+      () => {},
+    );
+    return { destroy: () => controls.stop() };
+  }
+
+  function collapse(node, { open = true } = {}) {
+    let current = open;
+    let controls = null;
+
+    const settle = (value) => {
+      node.style.height = value ? 'auto' : '0px';
+      node.style.opacity = value ? '1' : '0';
+      node.inert = !value;
+    };
+
+    settle(open);
+
+    return {
+      update(next) {
+        const isOpen = next?.open ?? true;
+        if (isOpen === current) return;
+        const from = node.getBoundingClientRect().height;
+        current = isOpen;
+        controls?.stop();
+        node.inert = !isOpen;
+        if (reducedMotion()) {
+          settle(isOpen);
+          return;
+        }
+        const to = isOpen ? node.scrollHeight : 0;
+        node.style.height = `${from}px`;
+        controls = animate(
+          node,
+          { height: [`${from}px`, `${to}px`], opacity: [isOpen ? 0 : 1, isOpen ? 1 : 0] },
+          { duration: 0.24, ease: EASE },
+        );
+        controls.finished.then(
+          () => {
+            if (current === isOpen) settle(isOpen);
+          },
+          () => {},
+        );
+      },
+      destroy() {
+        controls?.stop();
+      },
+    };
+  }
+
+  // The sidebar only becomes sticky when it fits the viewport; a taller
+  // sidebar stays in normal flow so it lengthens the page instead of needing
+  // its own scrollbar (or sticking with its lower half out of view).
+  function stickySidebar(node) {
+    const desktop = matchMedia('(min-width: 60rem)');
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const header = document.querySelector('header.header');
+        const offset = (header?.getBoundingClientRect().height ?? 0) + 16;
+        const fits = desktop.matches && node.scrollHeight <= window.innerHeight - offset;
+        node.classList.toggle('is-sticky', fits);
+      });
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    desktop.addEventListener('change', update);
+    window.addEventListener('resize', update);
+    update();
+    return {
+      destroy() {
+        observer.disconnect();
+        desktop.removeEventListener('change', update);
+        window.removeEventListener('resize', update);
+        cancelAnimationFrame(frame);
+      },
+    };
+  }
+
+  // Rows keep their DOM nodes between filters, sorting, paging and the list/grid
+  // switch, so a FLIP pass animates where they came from instead of snapping.
+  let beforeRects = null;
+  const flips = new WeakMap();
+
+  $effect.pre(() => {
+    query;
+    tag;
+    license;
+    includeUnlisted;
+    deprecatedOnly;
+    sort;
+    layout;
+    page;
+    perPage;
+    status;
+    route;
+    if (route || status !== 'ready' || typeof document === 'undefined') {
+      beforeRects = null;
+      return;
+    }
+    beforeRects = new Map(
+      [...document.querySelectorAll('.results .row[data-name]')].map((node) => [
+        node.dataset.name,
+        node.getBoundingClientRect(),
+      ]),
+    );
+  });
+
+  $effect(() => {
+    query;
+    tag;
+    license;
+    includeUnlisted;
+    deprecatedOnly;
+    sort;
+    layout;
+    page;
+    perPage;
+    status;
+    route;
+    const before = beforeRects;
+    beforeRects = null;
+    if (!before || route || status !== 'ready' || reducedMotion()) return;
+    for (const node of document.querySelectorAll('.results .row[data-name]')) {
+      const previous = before.get(node.dataset.name);
+      if (!previous) continue;
+      const next = node.getBoundingClientRect();
+      const dx = previous.left - next.left;
+      const dy = previous.top - next.top;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+      flips.get(node)?.stop();
+      const controls = animate(
+        node,
+        { transform: [`translate(${dx}px, ${dy}px)`, 'translate(0px, 0px)'] },
+        { duration: 0.28, ease: EASE },
+      );
+      flips.set(node, controls);
+      controls.finished.then(
+        () => {
+          if (flips.get(node) === controls) {
+            flips.delete(node);
+            node.style.removeProperty('transform');
+          }
+        },
+        () => {},
+      );
+    }
+  });
+
   onMount(() => {
     void loadCatalog();
     listPath = location.pathname;
@@ -262,9 +498,17 @@
     };
     mq.addEventListener('change', onWide);
     route = new URLSearchParams(location.search).get('sei') ?? '';
+    if (route) void afterRender(ensureDetailHeadingVisible);
     const onPop = () => {
       selectedVersion = '';
-      route = new URLSearchParams(location.search).get('sei') ?? '';
+      const previous = route;
+      const next = new URLSearchParams(location.search).get('sei') ?? '';
+      route = next;
+      if (next) {
+        void afterRender(ensureDetailHeadingVisible);
+      } else if (previous) {
+        void afterRender(restoreListScroll);
+      }
     };
     const onKey = (event) => {
       if (event.key === '/' && event.target !== searchInput && !isFormField(event.target)) {
@@ -315,14 +559,17 @@
 
   function openDetail(name) {
     selectedVersion = '';
+    if (!route) listScroll = window.scrollY;
     route = name;
     history.pushState(null, '', `?sei=${encodeURIComponent(name)}`);
+    void afterRender(ensureDetailHeadingVisible);
   }
 
   function closeDetail() {
     selectedVersion = '';
     route = '';
     history.pushState(null, '', listPath);
+    void afterRender(restoreListScroll);
   }
 
   function openTag(name) {
@@ -368,9 +615,16 @@
     return version ? `sk add ${name}@[${version}]` : `sk add ${name}`;
   }
 
-  function copy(text, key) {
+  function copy(text, key, button) {
     const done = () => {
       copied = key;
+      if (button && !reducedMotion()) {
+        animate(
+          button,
+          { transform: ['scale(1)', 'scale(0.94)', 'scale(1)'] },
+          { duration: 0.22, ease: EASE },
+        );
+      }
       setTimeout(() => {
         if (copied === key) copied = '';
       }, 1600);
@@ -537,9 +791,58 @@
   }
 </script>
 
+{#snippet detailSkeleton(withHeader)}
+  {#if withHeader}
+    <header class="pkg-header" aria-hidden="true">
+      <div class="pkg-heading">
+        <span class="skeleton skeleton-heading"></span>
+        <span class="skeleton skeleton-byline"></span>
+      </div>
+      <div class="install-section">
+        <span class="skeleton skeleton-install"></span>
+      </div>
+    </header>
+  {/if}
+  <div class="detail-grid" aria-hidden="true">
+    <div class="detail-main">
+      <section class="details">
+        <span class="skeleton skeleton-line" style="width: 72%"></span>
+        <span class="skeleton skeleton-line" style="width: 48%"></span>
+        <div class="skeleton-stats">
+          {#each Array(5) as _, index (index)}
+            <div>
+              <span class="skeleton skeleton-stat-label"></span>
+              <span class="skeleton skeleton-stat-value"></span>
+            </div>
+          {/each}
+        </div>
+      </section>
+      <section class="artifacts">
+        {#each Array(3) as _, index (index)}
+          <span class="skeleton skeleton-artifact"></span>
+        {/each}
+      </section>
+    </div>
+    <aside class="detail-side">
+      <div class="skeleton-side-card">
+        <span class="skeleton skeleton-side-title"></span>
+        {#each Array(4) as _, index (index)}
+          <span class="skeleton skeleton-side-row"></span>
+        {/each}
+      </div>
+      <div class="skeleton-side-card">
+        <span class="skeleton skeleton-side-title"></span>
+        {#each Array(2) as _, index (index)}
+          <span class="skeleton skeleton-side-row"></span>
+        {/each}
+      </div>
+    </aside>
+  </div>
+{/snippet}
+
 {#if route}
   {@const entry = detail}
-  <div class="sei-browser not-content">
+  <div class="sei-browser not-content" use:fadeIn={{ y: 8, duration: 0.24 }}>
     <a
       class="back"
       href={listPath}
@@ -549,31 +852,71 @@
       }}>{t.up}</a>
 
     {#if status === 'loading'}
-      <p class="muted">{t.loading}</p>
+      <p class="sr-only" role="status">{t.loading}</p>
+      {@render detailSkeleton(true)}
     {:else if !entry}
       <p class="muted">{t.notFound} <a href={INDEX_PAGE}>{INDEX_PAGE}</a></p>
     {:else}
       {@const state = details[entry.name]}
       {@const data = state?.status === 'ready' ? state.data : null}
       {@const project = data?.project ?? {}}
+      {@const rows = data ? versionRows(data) : []}
+      {@const live = rows.filter((version) => !isYanked(version))}
+      {@const yanked = rows.filter((version) => isYanked(version))}
+      {@const active =
+        rows.find((version) => version.version === selectedVersion) ??
+        rows.find((version) => version.version === entry.version) ??
+        live[0] ??
+        rows[0] ??
+        null}
+      {@const advisory = active ? advisoryOf(active) : null}
+      {@const groups = active ? relationGroups(active) : []}
+      {@const versionRids = active ? rids(active) : []}
+      {@const tags = project.tags ?? entry.tags ?? []}
+      {@const command = commandFor(entry.name, active?.version ?? entry.version)}
+      {@const installKey = `${entry.name}@${active?.version ?? entry.version ?? ''}`}
       <header class="pkg-header">
-        <div class="pkg-title">
-          <h2 class="pkg-name">{entry.name}</h2>
-          {#if entry.unlisted}<span class="badge gray">{t.unlisted}</span>{/if}
-          {#if entry.deprecated}<span class="badge orange">{t.deprecated}</span>{/if}
-          {#if entry.advisory}
-            <span class={`badge ${entry.advisory.severity === 'critical' ? 'red' : 'orange'}`}>
-              {t.advisory[entry.advisory.severity] ?? entry.advisory.severity}
-            </span>
+        <div class="pkg-heading">
+          <div class="pkg-title">
+            <h2 class="pkg-name">{entry.name}</h2>
+            {#if entry.unlisted}<span class="badge gray">{t.unlisted}</span>{/if}
+            {#if entry.deprecated}<span class="badge orange">{t.deprecated}</span>{/if}
+            {#if entry.advisory}
+              <span class={`badge ${entry.advisory.severity === 'critical' ? 'red' : 'orange'}`}>
+                {t.advisory[entry.advisory.severity] ?? entry.advisory.severity}
+              </span>
+            {/if}
+          </div>
+          {#if project.authors?.length}
+            <p class="byline">{t.by} {project.authors.join(', ')}</p>
           {/if}
         </div>
-        {#if project.authors?.length}
-          <p class="byline">{t.by} {project.authors.join(', ')}</p>
+        {#if state?.status === 'ready'}
+          <section class="install-section">
+            <h3 class="sr-only">{t.installTitle}</h3>
+            <div class="install-box">
+              <button
+                type="button"
+                class="copy"
+                aria-label={t.copyHint(command)}
+                onclick={(event) => copy(command, installKey, event.currentTarget)}
+              >{copied === installKey ? t.copied : t.copy}</button>
+              <span class="prompt" aria-hidden="true">$</span>
+              {#key command}
+                <code use:fadeIn={{ y: 3, duration: 0.16 }}>{command}</code>
+              {/key}
+            </div>
+          </section>
+        {:else if !state || state.status === 'loading'}
+          <div class="install-section" aria-hidden="true">
+            <span class="skeleton skeleton-install"></span>
+          </div>
         {/if}
       </header>
 
       {#if !state || state.status === 'loading'}
-        <p class="muted detail-state">{t.loadingDetail}</p>
+        <p class="sr-only" role="status">{t.loadingDetail}</p>
+        {@render detailSkeleton(false)}
       {:else if state.status === 'error'}
         <p class="muted detail-state">
           {t.loadFailed}
@@ -582,23 +925,7 @@
           </button>
         </p>
       {:else}
-        {@const rows = versionRows(data)}
-        {@const live = rows.filter((version) => !isYanked(version))}
-        {@const yanked = rows.filter((version) => isYanked(version))}
-        {@const active =
-          rows.find((version) => version.version === selectedVersion) ??
-          rows.find((version) => version.version === entry.version) ??
-          live[0] ??
-          rows[0] ??
-          null}
-        {@const advisory = active ? advisoryOf(active) : null}
-        {@const groups = active ? relationGroups(active) : []}
-        {@const versionRids = active ? rids(active) : []}
-        {@const tags = project.tags ?? entry.tags ?? []}
-        {@const command = commandFor(entry.name, active?.version ?? entry.version)}
-        {@const installKey = `${entry.name}@${active?.version ?? entry.version ?? ''}`}
-
-        <div class="detail-grid">
+        <div class="detail-grid" use:fadeIn={{ y: 5, duration: 0.22 }}>
           <div class="detail-main">
             <section class="details">
               {#if project.description || entry.description}
@@ -633,35 +960,43 @@
               </ul>
 
               {#if entry.deprecated || data.deprecated}
-                <div class="notice danger">
+                <div class="notice danger" use:fadeIn={{ y: 4, duration: 0.18 }}>
                   <h4>{t.packageDeprecated}</h4>
                   <p>{data.deprecated || entry.deprecated}</p>
                 </div>
               {/if}
-              {#if active?.deprecated}
-                <div class="notice danger">
-                  <h4>{t.versionDeprecated}</h4>
-                  <p>{active.deprecated}</p>
-                </div>
-              {/if}
-              {#if advisory}
-                <div class={`notice ${advisory.severity === 'critical' ? 'danger' : ''}`}>
-                  <h4>{t.advisoryTitle(t.advisory[advisory.severity] ?? advisory.severity)}</h4>
-                  {#if advisory.url}
-                    <p>
-                      <a href={advisory.url} target="_blank" rel="noopener noreferrer">{advisory.url}</a>
-                    </p>
+              {#if active}
+                {#key active.version}
+                  {#if active.deprecated}
+                    <div class="notice danger" use:fadeIn={{ y: 4, duration: 0.18 }}>
+                      <h4>{t.versionDeprecated}</h4>
+                      <p>{active.deprecated}</p>
+                    </div>
                   {/if}
-                </div>
-              {/if}
-              {#if active && isYanked(active)}
-                <div class="notice muted-note">
-                  <h4>{t.yankedTitle}</h4>
-                  <p>{t.yankedNotice}</p>
-                </div>
+                  {#if advisory}
+                    <div
+                      class={`notice ${advisory.severity === 'critical' ? 'danger' : ''}`}
+                      use:fadeIn={{ y: 4, duration: 0.18 }}
+                    >
+                      <h4>{t.advisoryTitle(t.advisory[advisory.severity] ?? advisory.severity)}</h4>
+                      {#if advisory.url}
+                        <p>
+                          <a href={advisory.url} target="_blank" rel="noopener noreferrer">{advisory.url}</a>
+                        </p>
+                      {/if}
+                    </div>
+                  {/if}
+                  {#if isYanked(active)}
+                    <div class="notice muted-note" use:fadeIn={{ y: 4, duration: 0.18 }}>
+                      <h4>{t.yankedTitle}</h4>
+                      <p>{t.yankedNotice}</p>
+                    </div>
+                  {/if}
+                {/key}
               {/if}
 
-              <dl class="stats">
+              {#key active?.version}
+                <dl class="stats" use:fadeIn={{ y: 5, duration: 0.2 }}>
                 <div>
                   <dt>{t.license}</dt>
                   <dd>{project.license || entry.license || '—'}</dd>
@@ -691,144 +1026,106 @@
                   <dd>{live.length}</dd>
                 </div>
               </dl>
-            </section>
-
-            <section class="install-section">
-              <h3 class="sr-only">{t.installTitle}</h3>
-              <div class="install-box">
-                <button
-                  type="button"
-                  class="copy"
-                  aria-label={t.copyHint(command)}
-                  onclick={() => copy(command, installKey)}
-                >{copied === installKey ? t.copied : t.copy}</button>
-                <span class="prompt" aria-hidden="true">$</span>
-                <code>{command}</code>
-              </div>
+              {/key}
             </section>
 
             {#if active}
-              <section class="artifacts">
-                <h3 class="section-title">
-                  {t.artifacts} <code>{active.version}</code>
-                </h3>
-                {#if !(active.artifacts?.length)}
-                  <p class="muted small">{t.noArtifacts}</p>
-                {:else}
-                  <ul class="artifact-list">
-                    {#each active.artifacts as artifact, index (`${active.version}-${index}`)}
-                      {@const external = externalOf(artifact)}
-                      {@const artifactGroups = artifactRelationGroups(artifact)}
-                      <li class="artifact">
-                        <div class="artifact-head">
-                          <span class="platform">{artifact.rid ?? t.allPlatforms}</span>
-                          {#if artifact.layout}
-                            <span class="dim small">{artifact.layout}</span>
-                          {/if}
-                          <span class="grow"></span>
-                          {#if artifact.source?.size}
-                            <span class="artifact-size small">{formatBytes(artifact.source.size)}</span>
-                          {/if}
-                          {#if artifact.source?.url}
-                            <a
-                              class="source-link"
-                              href={artifact.source.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title={artifact.source.url}>{t.sourceArchive}</a>
-                          {/if}
-                        </div>
-                        {#each artifactGroups as group (group.label)}
-                          <div class="artifact-line">
-                            <span class="label">{group.label}</span>
-                            <code>
-                              {group.items
-                                .map((item) => `${item.name} ${item.version ?? '*'}`)
-                                .join('  ')}
-                            </code>
+              {#key active.version}
+                <section class="artifacts" use:fadeIn={{ y: 6, duration: 0.2 }}>
+                  <h3 class="section-title">
+                    {t.artifacts} <code>{active.version}</code>
+                  </h3>
+                  {#if !(active.artifacts?.length)}
+                    <p class="muted small">{t.noArtifacts}</p>
+                  {:else}
+                    <ul class="artifact-list">
+                      {#each active.artifacts as artifact, index (`${active.version}-${index}`)}
+                        {@const external = externalOf(artifact)}
+                        {@const artifactGroups = artifactRelationGroups(artifact)}
+                        <li class="artifact">
+                          <div class="artifact-head">
+                            <span class="platform">{artifact.rid ?? t.allPlatforms}</span>
+                            {#if artifact.layout}
+                              <span class="dim small">{artifact.layout}</span>
+                            {/if}
+                            <span class="grow"></span>
+                            {#if artifact.source?.size}
+                              <span class="artifact-size small">{formatBytes(artifact.source.size)}</span>
+                            {/if}
+                            {#if artifact.source?.url}
+                              <a
+                                class="source-link"
+                                href={artifact.source.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={artifact.source.url}>{t.sourceArchive}</a>
+                            {/if}
                           </div>
-                        {/each}
-                        {#if artifact.source?.sha256}
-                          {@const shaKey = `sha-${entry.name}-${active.version}-${index}`}
-                          <div class="artifact-sha">
-                            <span class="dim small">sha256</span>
-                            <code title={artifact.source.sha256}>{artifact.source.sha256}</code>
-                            <button
-                              type="button"
-                              class="copy"
-                              aria-label={t.copyHint(artifact.source.sha256)}
-                              onclick={() => copy(artifact.source.sha256, shaKey)}
-                            >{copied === shaKey ? t.copied : t.copy}</button>
-                          </div>
-                        {/if}
-                        {#if external}
-                          <div class="artifact-line">
-                            <span class="label">{t.externalLabel}</span>
-                            <span class="dim small">
-                              {t.external(
-                                external.files ?? 0,
-                                external.archives ?? 0,
-                                formatBytes(external.size ?? 0),
-                              )}{#if external.hosts?.length}{` · ${external.hosts.join(', ')}`}{/if}
-                            </span>
-                          </div>
-                        {/if}
-                      </li>
-                    {/each}
-                  </ul>
-                {/if}
-              </section>
-            {/if}
-          </div>
-
-          <aside class="detail-side">
-            <details class="side-card" open>
-              <summary>{t.versions} <span class="dim">({rows.length})</span></summary>
-              <div class="side-body">
-                {#if rows.length === 0}
-                  <p class="muted small">{t.noVersions}</p>
-                {:else}
-                  {#if live.length}
-                    <ul class="version-list">
-                      {#each live as version (version.version)}
-                        {@const itemAdvisory = advisoryOf(version)}
-                        <li>
-                          <button
-                            type="button"
-                            class="version-item"
-                            class:on={active?.version === version.version}
-                            aria-pressed={active?.version === version.version}
-                            onclick={() => (selectedVersion = version.version)}
-                          >
-                            <span class="version-line">
-                              <code>{version.version}</code>
-                              {#if version.version === entry.version}
-                                <span class="badge accent">{t.latest}</span>
-                              {/if}
-                              {#if version.deprecated}
-                                <span class="badge orange">{t.deprecated}</span>
-                              {/if}
-                              {#if itemAdvisory}
-                                <span
-                                  class={`badge ${itemAdvisory.severity === 'critical' ? 'red' : 'orange'}`}
-                                >
-                                  {t.advisory[itemAdvisory.severity] ?? itemAdvisory.severity}
-                                </span>
-                              {/if}
-                            </span>
-                            <span class="version-platforms">
-                              {rids(version).join(', ') || t.allPlatforms}
-                            </span>
-                          </button>
+                          {#each artifactGroups as group (group.label)}
+                            <div class="artifact-line">
+                              <span class="label">{group.label}</span>
+                              <code>
+                                {group.items
+                                  .map((item) => `${item.name} ${item.version ?? '*'}`)
+                                  .join('  ')}
+                              </code>
+                            </div>
+                          {/each}
+                          {#if artifact.source?.sha256}
+                            {@const shaKey = `sha-${entry.name}-${active.version}-${index}`}
+                            <div class="artifact-sha">
+                              <span class="dim small">sha256</span>
+                              <code title={artifact.source.sha256}>{artifact.source.sha256}</code>
+                              <button
+                                type="button"
+                                class="copy"
+                                aria-label={t.copyHint(artifact.source.sha256)}
+                                onclick={(event) =>
+                                  copy(artifact.source.sha256, shaKey, event.currentTarget)}
+                              >{copied === shaKey ? t.copied : t.copy}</button>
+                            </div>
+                          {/if}
+                          {#if external}
+                            <div class="artifact-line">
+                              <span class="label">{t.externalLabel}</span>
+                              <span class="dim small">
+                                {t.external(
+                                  external.files ?? 0,
+                                  external.archives ?? 0,
+                                  formatBytes(external.size ?? 0),
+                                )}{#if external.hosts?.length}{` · ${external.hosts.join(', ')}`}{/if}
+                              </span>
+                            </div>
+                          {/if}
                         </li>
                       {/each}
                     </ul>
                   {/if}
-                  {#if yanked.length}
-                    <details class="yanked">
-                      <summary>{t.yankedGroup(yanked.length)}</summary>
+                </section>
+              {/key}
+            {/if}
+          </div>
+
+          <aside class="detail-side" use:stickySidebar>
+            <section class="side-card">
+              <button
+                type="button"
+                class="side-toggle"
+                aria-expanded={cardOpen.versions}
+                aria-controls="side-versions"
+                onclick={() => (cardOpen.versions = !cardOpen.versions)}
+              >
+                <span class="side-chevron" aria-hidden="true">▾</span>
+                <span>{t.versions} <span class="dim">({rows.length})</span></span>
+              </button>
+              <div id="side-versions" class="side-collapse" use:collapse={{ open: cardOpen.versions }}>
+                <div class="side-body">
+                  {#if rows.length === 0}
+                    <p class="muted small">{t.noVersions}</p>
+                  {:else}
+                    {#if live.length}
                       <ul class="version-list">
-                        {#each yanked as version (version.version)}
+                        {#each live as version (version.version)}
                           {@const itemAdvisory = advisoryOf(version)}
                           <li>
                             <button
@@ -843,7 +1140,9 @@
                                 {#if version.version === entry.version}
                                   <span class="badge accent">{t.latest}</span>
                                 {/if}
-                                <span class="badge gray">{t.yanked}</span>
+                                {#if version.deprecated}
+                                  <span class="badge orange">{t.deprecated}</span>
+                                {/if}
                                 {#if itemAdvisory}
                                   <span
                                     class={`badge ${itemAdvisory.severity === 'critical' ? 'red' : 'orange'}`}
@@ -859,75 +1158,155 @@
                           </li>
                         {/each}
                       </ul>
-                    </details>
+                    {/if}
+                    {#if yanked.length}
+                      <details class="yanked">
+                        <summary>{t.yankedGroup(yanked.length)}</summary>
+                        <ul class="version-list">
+                          {#each yanked as version (version.version)}
+                            {@const itemAdvisory = advisoryOf(version)}
+                            <li>
+                              <button
+                                type="button"
+                                class="version-item"
+                                class:on={active?.version === version.version}
+                                aria-pressed={active?.version === version.version}
+                                onclick={() => (selectedVersion = version.version)}
+                              >
+                                <span class="version-line">
+                                  <code>{version.version}</code>
+                                  {#if version.version === entry.version}
+                                    <span class="badge accent">{t.latest}</span>
+                                  {/if}
+                                  <span class="badge gray">{t.yanked}</span>
+                                  {#if itemAdvisory}
+                                    <span
+                                      class={`badge ${itemAdvisory.severity === 'critical' ? 'red' : 'orange'}`}
+                                    >
+                                      {t.advisory[itemAdvisory.severity] ?? itemAdvisory.severity}
+                                    </span>
+                                  {/if}
+                                </span>
+                                <span class="version-platforms">
+                                  {rids(version).join(', ') || t.allPlatforms}
+                                </span>
+                              </button>
+                            </li>
+                          {/each}
+                        </ul>
+                      </details>
+                    {/if}
                   {/if}
-                {/if}
+                </div>
               </div>
-            </details>
+            </section>
 
             {#if active && groups.length}
-              <details class="side-card" open>
-                <summary>{t.dependencies} <span class="dim">({active.version})</span></summary>
-                <div class="side-body">
-                  {#each groups as group (group.label)}
-                    <div class="dep-group">
-                      <h4 class="dep-heading">{group.label}</h4>
-                      <ul class="dep-list">
-                        {#each group.items as relation (`${relation.name} ${relation.version ?? ''}`)}
-                          <li class="dep-row">
-                            {#if knownNames.has(relation.name)}
-                              <a
-                                class="dep-name"
-                                href={`?sei=${encodeURIComponent(relation.name)}`}
-                                title={relation.name}
-                                onclick={(event) => {
-                                  event.preventDefault();
-                                  openDetail(relation.name);
-                                }}>{relation.name}</a>
-                            {:else}
-                              <span class="dep-name plain" title={relation.name}>{relation.name}</span>
-                            {/if}
-                            <code class="dep-range" title={relation.version ?? '*'}>{relation.version ?? '*'}</code>
-                          </li>
-                        {/each}
-                      </ul>
+              <section class="side-card">
+                <button
+                  type="button"
+                  class="side-toggle"
+                  aria-expanded={cardOpen.dependencies}
+                  aria-controls="side-dependencies"
+                  onclick={() => (cardOpen.dependencies = !cardOpen.dependencies)}
+                >
+                  <span class="side-chevron" aria-hidden="true">▾</span>
+                  <span>{t.dependencies} <span class="dim">({active.version})</span></span>
+                </button>
+                <div
+                  id="side-dependencies"
+                  class="side-collapse"
+                  use:collapse={{ open: cardOpen.dependencies }}
+                >
+                  {#key active.version}
+                    <div class="side-body" use:fadeIn={{ y: 0, duration: 0.16 }}>
+                      {#each groups as group (group.label)}
+                        <div class="dep-group">
+                          <h4 class="dep-heading">{group.label}</h4>
+                          <ul class="dep-list">
+                            {#each group.items as relation (`${relation.name} ${relation.version ?? ''}`)}
+                              <li class="dep-row">
+                                {#if knownNames.has(relation.name)}
+                                  <a
+                                    class="dep-name"
+                                    href={`?sei=${encodeURIComponent(relation.name)}`}
+                                    title={relation.name}
+                                    onclick={(event) => {
+                                      event.preventDefault();
+                                      openDetail(relation.name);
+                                    }}>{relation.name}</a>
+                                {:else}
+                                  <span class="dep-name plain" title={relation.name}>{relation.name}</span>
+                                {/if}
+                                <code class="dep-range" title={relation.version ?? '*'}>{relation.version ?? '*'}</code>
+                              </li>
+                            {/each}
+                          </ul>
+                        </div>
+                      {/each}
                     </div>
-                  {/each}
+                  {/key}
                 </div>
-              </details>
+              </section>
             {/if}
 
             {#if tags.length}
-              <details class="side-card" open>
-                <summary>{t.tag}</summary>
-                <div class="side-body">
-                  <div class="chips">
-                    {#each tags as item (item)}
-                      <button type="button" class="tag" onclick={() => openTag(item)}>#{item}</button>
-                    {/each}
+              <section class="side-card">
+                <button
+                  type="button"
+                  class="side-toggle"
+                  aria-expanded={cardOpen.tags}
+                  aria-controls="side-tags"
+                  onclick={() => (cardOpen.tags = !cardOpen.tags)}
+                >
+                  <span class="side-chevron" aria-hidden="true">▾</span>
+                  <span>{t.tag}</span>
+                </button>
+                <div id="side-tags" class="side-collapse" use:collapse={{ open: cardOpen.tags }}>
+                  <div class="side-body">
+                    <div class="chips">
+                      {#each tags as item (item)}
+                        <button type="button" class="tag" onclick={() => openTag(item)}>#{item}</button>
+                      {/each}
+                    </div>
                   </div>
                 </div>
-              </details>
+              </section>
             {/if}
 
             {#if data.maintainers?.length}
-              <details class="side-card" open>
-                <summary>{t.maintainers}</summary>
-                <div class="side-body">
-                  <ul class="maintainer-list">
-                    {#each data.maintainers as maintainer (maintainer)}
-                      {@const link = maintainerLink(maintainer)}
-                      <li>
-                        {#if link}
-                          <a href={link} target="_blank" rel="noopener noreferrer">{maintainer}</a>
-                        {:else}
-                          <span>{maintainer}</span>
-                        {/if}
-                      </li>
-                    {/each}
-                  </ul>
+              <section class="side-card">
+                <button
+                  type="button"
+                  class="side-toggle"
+                  aria-expanded={cardOpen.maintainers}
+                  aria-controls="side-maintainers"
+                  onclick={() => (cardOpen.maintainers = !cardOpen.maintainers)}
+                >
+                  <span class="side-chevron" aria-hidden="true">▾</span>
+                  <span>{t.maintainers}</span>
+                </button>
+                <div
+                  id="side-maintainers"
+                  class="side-collapse"
+                  use:collapse={{ open: cardOpen.maintainers }}
+                >
+                  <div class="side-body">
+                    <ul class="maintainer-list">
+                      {#each data.maintainers as maintainer (maintainer)}
+                        {@const link = maintainerLink(maintainer)}
+                        <li>
+                          {#if link}
+                            <a href={link} target="_blank" rel="noopener noreferrer">{maintainer}</a>
+                          {:else}
+                            <span>{maintainer}</span>
+                          {/if}
+                        </li>
+                      {/each}
+                    </ul>
+                  </div>
                 </div>
-              </details>
+              </section>
             {/if}
           </aside>
         </div>
@@ -935,7 +1314,7 @@
     {/if}
   </div>
 {:else}
-  <div class="sei-browser not-content">
+  <div class="sei-browser not-content" use:fadeIn={{ y: 8, duration: 0.24 }}>
     <label class="search-field">
       <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <circle cx="11" cy="11" r="7" />
@@ -1075,7 +1454,7 @@
 
         <p class="status" aria-live="polite">
           {#if status === 'loading'}
-            {t.loading}
+            <span class="sr-only">{t.loading}</span>
           {:else if status === 'error'}
             {t.loadFailed}
             <button type="button" class="text-button" onclick={() => (retryToken += 1)}>{t.retry}</button>
@@ -1100,11 +1479,41 @@
           </p>
         {/if}
 
-        <ul class="results" class:grid={layout === 'grid'}>
-          {#each visible as entry (entry.name)}
-            {@const href = `?sei=${encodeURIComponent(entry.name)}`}
-            {@const data = rowData(entry.name)}
-            <li class="row">
+        {#if status === 'loading'}
+          <ul class="results skeleton-results" aria-hidden="true">
+            {#each Array(5) as _, index (index)}
+              <li class="row skeleton-row">
+                <div class="row-body">
+                  <span
+                    class="skeleton skeleton-title"
+                    style={`width: ${['38%', '30%', '44%', '34%', '40%'][index]}`}
+                  ></span>
+                  <span class="skeleton skeleton-line" style="width: 82%"></span>
+                  <span class="skeleton skeleton-line" style="width: 58%"></span>
+                  <div class="skeleton-chips">
+                    <span class="skeleton skeleton-chip"></span>
+                    <span class="skeleton skeleton-chip"></span>
+                    <span class="skeleton skeleton-chip"></span>
+                  </div>
+                </div>
+                <div class="row-side">
+                  <span class="skeleton skeleton-small" style="width: 3.5rem"></span>
+                  <span class="skeleton skeleton-small" style="width: 4.5rem"></span>
+                  <span class="skeleton skeleton-button"></span>
+                </div>
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <ul class="results" class:grid={layout === 'grid'}>
+            {#each visible as entry, index (entry.name)}
+              {@const href = `?sei=${encodeURIComponent(entry.name)}`}
+              {@const data = rowData(entry.name)}
+              <li
+                class="row"
+                data-name={entry.name}
+                use:fadeIn={{ y: 8, delay: Math.min(index, 8) * 0.025 }}
+              >
               <div class="row-body">
                 <div class="row-head">
                   <a
@@ -1140,7 +1549,7 @@
                       type="button"
                       class="copy"
                       aria-label={t.copyHint(command)}
-                      onclick={() => copy(command, entry.name)}
+                      onclick={(event) => copy(command, entry.name, event.currentTarget)}
                     >{copied === entry.name ? t.copied : t.copy}</button>
                   </div>
                 {/if}
@@ -1155,7 +1564,7 @@
                       type="button"
                       class="copy"
                       aria-label={t.copyHint(command)}
-                      onclick={() => copy(command, entry.name)}
+                      onclick={(event) => copy(command, entry.name, event.currentTarget)}
                     >{copied === entry.name ? t.copied : t.copy}</button>
                   {/if}
                 </div>
@@ -1163,6 +1572,7 @@
             </li>
           {/each}
         </ul>
+        {/if}
       </div>
     </div>
   </div>
@@ -1659,6 +2069,15 @@
     color: var(--sl-color-text-accent);
   }
 
+  .tag,
+  .copy,
+  .text-button,
+  .back {
+    transition:
+      border-color 150ms ease,
+      color 150ms ease;
+  }
+
   .text-button {
     border: 0;
     text-decoration: underline;
@@ -1687,10 +2106,20 @@
   }
 
   .pkg-header {
-    display: grid;
-    gap: 0.35rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
     padding-bottom: 0.9rem;
     border-bottom: 1px solid var(--sl-color-hairline);
+  }
+
+  .pkg-heading {
+    display: grid;
+    flex: 1 1 16rem;
+    gap: 0.35rem;
+    min-width: 0;
   }
 
   .pkg-title {
@@ -1724,7 +2153,6 @@
     display: grid;
     grid-template-areas:
       'details'
-      'install'
       'side'
       'artifacts';
     gap: 1.25rem 1.5rem;
@@ -1736,16 +2164,13 @@
       grid-template-columns: minmax(0, 1fr) 19rem;
       grid-template-areas:
         'details side'
-        'install side'
         'artifacts side';
       align-items: start;
     }
 
-    .detail-side {
+    .detail-side.is-sticky {
       position: sticky;
       top: calc(var(--sl-nav-height) + 1rem);
-      max-height: calc(100vh - var(--sl-nav-height) - 2rem);
-      overflow-y: auto;
     }
   }
 
@@ -1763,8 +2188,20 @@
   }
 
   .install-section {
-    grid-area: install;
+    flex: 0 1 auto;
+    width: 100%;
+    max-width: 100%;
     min-width: 0;
+    margin-inline-start: auto;
+  }
+
+  @media (min-width: 60rem) {
+    /* Let the box widen for long commands, keeping the one-line command
+       intact until the header itself runs out of room. */
+    .install-section {
+      width: max-content;
+      min-width: min(19rem, 100%);
+    }
   }
 
   .artifacts {
@@ -2030,42 +2467,50 @@
     min-width: 0;
   }
 
-  .side-card summary {
+  .side-toggle {
     display: flex;
     align-items: center;
     gap: 0.35rem;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--sl-color-gray-3);
+    font: inherit;
     font-size: var(--sl-text-xs);
     font-weight: 650;
     letter-spacing: 0.05em;
+    text-align: start;
     text-transform: uppercase;
-    list-style: none;
     cursor: pointer;
+    transition: color 150ms ease;
   }
 
-  .side-card summary::-webkit-details-marker {
-    display: none;
+  .side-toggle:hover {
+    color: var(--sl-color-text-accent);
   }
 
-  .side-card summary::before {
-    content: '▾';
+  .side-chevron {
+    display: inline-block;
     width: 0.7rem;
     font-size: 0.7rem;
     line-height: 1;
+    transition: transform 160ms ease;
   }
 
-  .side-card:not([open]) summary::before {
-    content: '▸';
+  .side-toggle[aria-expanded='false'] .side-chevron {
+    transform: rotate(-90deg);
   }
 
-  .side-card[open] summary {
-    margin-bottom: 0.45rem;
+  .side-collapse {
+    overflow: hidden;
   }
 
   .side-body {
     display: grid;
     gap: 0.5rem;
     min-width: 0;
+    padding-block-start: 0.45rem;
     padding-inline-start: 1.05rem;
   }
 
@@ -2089,6 +2534,9 @@
     font-size: var(--sl-text-sm);
     text-align: start;
     cursor: pointer;
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease;
   }
 
   .version-item:hover {
@@ -2214,6 +2662,136 @@
 
   .maintainer-list a:hover {
     text-decoration: underline;
+  }
+
+  /* Skeleton placeholders reuse the hairline/surface tokens and shimmer while
+     the catalog or a package document is loading. */
+  .skeleton {
+    display: block;
+    background: linear-gradient(
+      90deg,
+      var(--sl-color-gray-6) 0%,
+      color-mix(in oklab, var(--sl-color-gray-6) 55%, var(--sl-color-gray-4)) 50%,
+      var(--sl-color-gray-6) 100%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.4s linear infinite;
+  }
+
+  @keyframes skeleton-shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  .skeleton-results {
+    pointer-events: none;
+  }
+
+  .skeleton-row {
+    min-height: 7.2rem;
+  }
+
+  .skeleton-title {
+    height: 1.5rem;
+  }
+
+  .skeleton-line {
+    height: 0.8rem;
+  }
+
+  .skeleton-chips {
+    display: flex;
+    gap: 0.3rem;
+    margin-top: 0.15rem;
+  }
+
+  .skeleton-chip {
+    width: 3.8rem;
+    height: 1.25rem;
+  }
+
+  .skeleton-small {
+    height: 0.75rem;
+  }
+
+  .skeleton-button {
+    width: 3.6rem;
+    height: 1.4rem;
+  }
+
+  .skeleton-heading {
+    width: min(18rem, 65%);
+    height: 2.4rem;
+  }
+
+  .skeleton-byline {
+    width: 10rem;
+    height: 0.85rem;
+  }
+
+  .skeleton-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    gap: 0.8rem 1rem;
+    margin-top: 0.25rem;
+    padding: 0.85rem 0;
+    border-block: 1px solid var(--sl-color-hairline);
+  }
+
+  .skeleton-stats div {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .skeleton-stat-label {
+    width: 55%;
+    height: 0.65rem;
+  }
+
+  .skeleton-stat-value {
+    width: 80%;
+    height: 0.9rem;
+  }
+
+  .skeleton-install {
+    height: 2.4rem;
+  }
+
+  .skeleton-artifact {
+    height: 4.8rem;
+  }
+
+  .skeleton-side-card {
+    display: grid;
+    gap: 0.55rem;
+    padding-inline-start: 1.05rem;
+  }
+
+  .skeleton-side-title {
+    width: 42%;
+    height: 0.75rem;
+  }
+
+  .skeleton-side-row {
+    width: 88%;
+    height: 1.55rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: none;
+      background: var(--sl-color-gray-6);
+    }
+
+    .sei-browser *,
+    .sei-browser *::before,
+    .sei-browser *::after {
+      transition-duration: 0.01ms !important;
+    }
   }
 
   @media (max-width: 40rem) {
