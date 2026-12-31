@@ -388,6 +388,36 @@
     };
   }
 
+  // The sidebar only becomes sticky when it fits the viewport; a taller
+  // sidebar stays in normal flow so it lengthens the page instead of needing
+  // its own scrollbar (or sticking with its lower half out of view).
+  function stickySidebar(node) {
+    const desktop = matchMedia('(min-width: 60rem)');
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const header = document.querySelector('header.header');
+        const offset = (header?.getBoundingClientRect().height ?? 0) + 16;
+        const fits = desktop.matches && node.scrollHeight <= window.innerHeight - offset;
+        node.classList.toggle('is-sticky', fits);
+      });
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    desktop.addEventListener('change', update);
+    window.addEventListener('resize', update);
+    update();
+    return {
+      destroy() {
+        observer.disconnect();
+        desktop.removeEventListener('change', update);
+        window.removeEventListener('resize', update);
+        cancelAnimationFrame(frame);
+      },
+    };
+  }
+
   // Rows keep their DOM nodes between filters, sorting, paging and the list/grid
   // switch, so a FLIP pass animates where they came from instead of snapping.
   let beforeRects = null;
@@ -1076,7 +1106,7 @@
             {/if}
           </div>
 
-          <aside class="detail-side">
+          <aside class="detail-side" use:stickySidebar>
             <section class="side-card">
               <button
                 type="button"
@@ -2138,11 +2168,9 @@
       align-items: start;
     }
 
-    .detail-side {
+    .detail-side.is-sticky {
       position: sticky;
       top: calc(var(--sl-nav-height) + 1rem);
-      max-height: calc(100vh - var(--sl-nav-height) - 2rem);
-      overflow-y: auto;
     }
   }
 
