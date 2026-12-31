@@ -2076,22 +2076,18 @@
   }
 
   .pkg-header {
-    display: grid;
-    gap: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
     padding-bottom: 0.9rem;
     border-bottom: 1px solid var(--sl-color-hairline);
   }
 
-  @media (min-width: 60rem) {
-    .pkg-header {
-      grid-template-columns: minmax(0, 1fr) 19rem;
-      gap: 0.75rem 1.5rem;
-      align-items: start;
-    }
-  }
-
   .pkg-heading {
     display: grid;
+    flex: 1 1 16rem;
     gap: 0.35rem;
     min-width: 0;
   }
@@ -2164,7 +2160,20 @@
   }
 
   .install-section {
+    flex: 0 1 auto;
+    width: 100%;
+    max-width: 100%;
     min-width: 0;
+    margin-inline-start: auto;
+  }
+
+  @media (min-width: 60rem) {
+    /* Let the box widen for long commands, keeping the one-line command
+       intact until the header itself runs out of room. */
+    .install-section {
+      width: max-content;
+      min-width: min(19rem, 100%);
+    }
   }
 
   .artifacts {
