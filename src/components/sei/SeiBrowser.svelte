@@ -2,11 +2,12 @@
   import { onMount } from 'svelte';
 
   /**
-   * The official index is a plain static tree. The catalog is derived data, so a
-   * failed or stale read only affects this page, never a client resolution.
-   * A detail view is the same page with `?sei=<name>`; it needs no route rebuild.
+   * The official index is a plain static tree served through jsDelivr instead
+   * of GitHub raw. The catalog is derived data, so a failed or stale read only
+   * affects this page, never a client resolution. A detail view is the same
+   * page with `?sei=<name>`; it needs no route rebuild.
    */
-  const INDEX = 'https://raw.githubusercontent.com/Hosihikari/SeiIndex/main';
+  const INDEX = 'https://cdn.jsdelivr.net/gh/Hosihikari/SeiIndex@main';
   const INDEX_PAGE = 'https://github.com/Hosihikari/SeiIndex';
 
   const strings = {
@@ -368,16 +369,37 @@
   }
 
   function copy(text, key) {
-    if (!navigator.clipboard) return;
-    navigator.clipboard.writeText(text).then(
-      () => {
-        copied = key;
-        setTimeout(() => {
-          if (copied === key) copied = '';
-        }, 1600);
-      },
-      () => {},
-    );
+    const done = () => {
+      copied = key;
+      setTimeout(() => {
+        if (copied === key) copied = '';
+      }, 1600);
+    };
+    // The Clipboard API needs a secure context; plain HTTP previews fall back
+    // to selecting a temporary textarea and copying it.
+    const fallback = () => {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.top = '0';
+      area.style.left = '-9999px';
+      document.body.appendChild(area);
+      area.select();
+      area.setSelectionRange(0, text.length);
+      try {
+        if (document.execCommand('copy')) done();
+      } catch {
+        // Nothing left to try; leave the button unchanged.
+      } finally {
+        area.remove();
+      }
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
   }
 
   // Version-level relations constrain the whole version; artifact-level ones
@@ -658,7 +680,7 @@
                     {#if !active}
                       —
                     {:else if versionRids.length}
-                      {#each versionRids as rid, index (rid)}<span class="rid">{rid}</span>{#if index < versionRids.length - 1}<span>, </span>{/if}{/each}
+                      {#each versionRids as rid, index (rid)}<span class="rid">{rid}{#if index < versionRids.length - 1},{/if}</span>{/each}
                     {:else}
                       {t.allPlatforms}
                     {/if}
@@ -1856,6 +1878,10 @@
 
   .stats dd.platforms .rid {
     white-space: nowrap;
+  }
+
+  .stats dd.platforms .rid:not(:last-child) {
+    margin-inline-end: 0.35em;
   }
 
   .section-title {
