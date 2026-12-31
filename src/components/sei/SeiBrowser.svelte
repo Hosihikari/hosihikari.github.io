@@ -1,5 +1,5 @@
 <script>
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { animate } from 'motion/mini';
 
   /**
@@ -171,6 +171,7 @@
   let route = $state('');
   let selectedVersion = $state('');
   let listPath = $state('./');
+  let listScroll = null;
   let retryToken = $state(0);
   let wide = $state(true);
   let searchInput = $state();
@@ -266,6 +267,65 @@
 
   function reducedMotion() {
     return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function stickyBottom() {
+    const header = document.querySelector('header.header');
+    return header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+  }
+
+  function scrollToElement(node, { smooth = false, gap = 20 } = {}) {
+    if (!node) return;
+    const top = Math.max(
+      0,
+      window.scrollY + node.getBoundingClientRect().top - stickyBottom() - gap,
+    );
+    window.scrollTo({ top, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' });
+  }
+
+  function isVisible(node) {
+    if (!node) return false;
+    const rect = node.getBoundingClientRect();
+    const top = stickyBottom();
+    return rect.bottom > top && rect.top < window.innerHeight;
+  }
+
+  async function afterRender(callback) {
+    await tick();
+    requestAnimationFrame(callback);
+  }
+
+  // Entering a detail keeps the browser's list scroll offset, which can leave
+  // the package heading above the viewport on a long detail page. Bring the
+  // heading back into view only when it is not already fully visible.
+  function ensureDetailHeadingVisible() {
+    const title = document.querySelector(
+      '.sei-browser .pkg-header .pkg-name, .sei-browser .pkg-header .skeleton-heading',
+    );
+    const header = title?.closest('.pkg-header');
+    if (!title || !header) return;
+    const rect = title.getBoundingClientRect();
+    const top = stickyBottom();
+    if (rect.top >= top && rect.bottom <= window.innerHeight) return;
+    scrollToElement(header, { smooth: true });
+  }
+
+  // Returning to the list restores the pre-detail scroll offset. If the offset
+  // cannot be reached (for example a deep-linked detail has no saved offset and
+  // the list stays where the detail was), bring the search box into view.
+  function restoreListScroll() {
+    const saved = listScroll;
+    const search = document.querySelector('.sei-browser .search-field');
+    if (saved != null) {
+      window.scrollTo({ top: saved, behavior: 'auto' });
+      requestAnimationFrame(() => {
+        if (Math.abs(window.scrollY - saved) > 1 && !isVisible(search)) {
+          scrollToElement(search, { smooth: true });
+        }
+      });
+      return;
+    }
+    if (!isVisible(search)) scrollToElement(search, { smooth: true });
   }
 
   function fadeIn(node, { y = 6, duration = 0.22, delay = 0 } = {}) {
@@ -408,9 +468,17 @@
     };
     mq.addEventListener('change', onWide);
     route = new URLSearchParams(location.search).get('sei') ?? '';
+    if (route) void afterRender(ensureDetailHeadingVisible);
     const onPop = () => {
       selectedVersion = '';
-      route = new URLSearchParams(location.search).get('sei') ?? '';
+      const previous = route;
+      const next = new URLSearchParams(location.search).get('sei') ?? '';
+      route = next;
+      if (next) {
+        void afterRender(ensureDetailHeadingVisible);
+      } else if (previous) {
+        void afterRender(restoreListScroll);
+      }
     };
     const onKey = (event) => {
       if (event.key === '/' && event.target !== searchInput && !isFormField(event.target)) {
@@ -461,14 +529,17 @@
 
   function openDetail(name) {
     selectedVersion = '';
+    if (!route) listScroll = window.scrollY;
     route = name;
     history.pushState(null, '', `?sei=${encodeURIComponent(name)}`);
+    void afterRender(ensureDetailHeadingVisible);
   }
 
   function closeDetail() {
     selectedVersion = '';
     route = '';
     history.pushState(null, '', listPath);
+    void afterRender(restoreListScroll);
   }
 
   function openTag(name) {
