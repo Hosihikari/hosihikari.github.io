@@ -764,8 +764,13 @@
 {#snippet detailSkeleton(withHeader)}
   {#if withHeader}
     <header class="pkg-header" aria-hidden="true">
-      <span class="skeleton skeleton-heading"></span>
-      <span class="skeleton skeleton-byline"></span>
+      <div class="pkg-heading">
+        <span class="skeleton skeleton-heading"></span>
+        <span class="skeleton skeleton-byline"></span>
+      </div>
+      <div class="install-section">
+        <span class="skeleton skeleton-install"></span>
+      </div>
     </header>
   {/if}
   <div class="detail-grid" aria-hidden="true">
@@ -781,9 +786,6 @@
             </div>
           {/each}
         </div>
-      </section>
-      <section class="install-section">
-        <span class="skeleton skeleton-install"></span>
       </section>
       <section class="artifacts">
         {#each Array(3) as _, index (index)}
@@ -828,19 +830,57 @@
       {@const state = details[entry.name]}
       {@const data = state?.status === 'ready' ? state.data : null}
       {@const project = data?.project ?? {}}
+      {@const rows = data ? versionRows(data) : []}
+      {@const live = rows.filter((version) => !isYanked(version))}
+      {@const yanked = rows.filter((version) => isYanked(version))}
+      {@const active =
+        rows.find((version) => version.version === selectedVersion) ??
+        rows.find((version) => version.version === entry.version) ??
+        live[0] ??
+        rows[0] ??
+        null}
+      {@const advisory = active ? advisoryOf(active) : null}
+      {@const groups = active ? relationGroups(active) : []}
+      {@const versionRids = active ? rids(active) : []}
+      {@const tags = project.tags ?? entry.tags ?? []}
+      {@const command = commandFor(entry.name, active?.version ?? entry.version)}
+      {@const installKey = `${entry.name}@${active?.version ?? entry.version ?? ''}`}
       <header class="pkg-header">
-        <div class="pkg-title">
-          <h2 class="pkg-name">{entry.name}</h2>
-          {#if entry.unlisted}<span class="badge gray">{t.unlisted}</span>{/if}
-          {#if entry.deprecated}<span class="badge orange">{t.deprecated}</span>{/if}
-          {#if entry.advisory}
-            <span class={`badge ${entry.advisory.severity === 'critical' ? 'red' : 'orange'}`}>
-              {t.advisory[entry.advisory.severity] ?? entry.advisory.severity}
-            </span>
+        <div class="pkg-heading">
+          <div class="pkg-title">
+            <h2 class="pkg-name">{entry.name}</h2>
+            {#if entry.unlisted}<span class="badge gray">{t.unlisted}</span>{/if}
+            {#if entry.deprecated}<span class="badge orange">{t.deprecated}</span>{/if}
+            {#if entry.advisory}
+              <span class={`badge ${entry.advisory.severity === 'critical' ? 'red' : 'orange'}`}>
+                {t.advisory[entry.advisory.severity] ?? entry.advisory.severity}
+              </span>
+            {/if}
+          </div>
+          {#if project.authors?.length}
+            <p class="byline">{t.by} {project.authors.join(', ')}</p>
           {/if}
         </div>
-        {#if project.authors?.length}
-          <p class="byline">{t.by} {project.authors.join(', ')}</p>
+        {#if state?.status === 'ready'}
+          <section class="install-section">
+            <h3 class="sr-only">{t.installTitle}</h3>
+            <div class="install-box">
+              <button
+                type="button"
+                class="copy"
+                aria-label={t.copyHint(command)}
+                onclick={(event) => copy(command, installKey, event.currentTarget)}
+              >{copied === installKey ? t.copied : t.copy}</button>
+              <span class="prompt" aria-hidden="true">$</span>
+              {#key command}
+                <code use:fadeIn={{ y: 3, duration: 0.16 }}>{command}</code>
+              {/key}
+            </div>
+          </section>
+        {:else if !state || state.status === 'loading'}
+          <div class="install-section" aria-hidden="true">
+            <span class="skeleton skeleton-install"></span>
+          </div>
         {/if}
       </header>
 
@@ -855,22 +895,6 @@
           </button>
         </p>
       {:else}
-        {@const rows = versionRows(data)}
-        {@const live = rows.filter((version) => !isYanked(version))}
-        {@const yanked = rows.filter((version) => isYanked(version))}
-        {@const active =
-          rows.find((version) => version.version === selectedVersion) ??
-          rows.find((version) => version.version === entry.version) ??
-          live[0] ??
-          rows[0] ??
-          null}
-        {@const advisory = active ? advisoryOf(active) : null}
-        {@const groups = active ? relationGroups(active) : []}
-        {@const versionRids = active ? rids(active) : []}
-        {@const tags = project.tags ?? entry.tags ?? []}
-        {@const command = commandFor(entry.name, active?.version ?? entry.version)}
-        {@const installKey = `${entry.name}@${active?.version ?? entry.version ?? ''}`}
-
         <div class="detail-grid" use:fadeIn={{ y: 5, duration: 0.22 }}>
           <div class="detail-main">
             <section class="details">
@@ -973,22 +997,6 @@
                 </div>
               </dl>
               {/key}
-            </section>
-
-            <section class="install-section">
-              <h3 class="sr-only">{t.installTitle}</h3>
-              <div class="install-box">
-                <button
-                  type="button"
-                  class="copy"
-                  aria-label={t.copyHint(command)}
-                  onclick={(event) => copy(command, installKey, event.currentTarget)}
-                >{copied === installKey ? t.copied : t.copy}</button>
-                <span class="prompt" aria-hidden="true">$</span>
-                {#key command}
-                  <code use:fadeIn={{ y: 3, duration: 0.16 }}>{command}</code>
-                {/key}
-              </div>
             </section>
 
             {#if active}
@@ -2069,9 +2077,23 @@
 
   .pkg-header {
     display: grid;
-    gap: 0.35rem;
+    gap: 0.75rem;
     padding-bottom: 0.9rem;
     border-bottom: 1px solid var(--sl-color-hairline);
+  }
+
+  @media (min-width: 60rem) {
+    .pkg-header {
+      grid-template-columns: minmax(0, 1fr) 19rem;
+      gap: 0.75rem 1.5rem;
+      align-items: start;
+    }
+  }
+
+  .pkg-heading {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
   }
 
   .pkg-title {
@@ -2105,7 +2127,6 @@
     display: grid;
     grid-template-areas:
       'details'
-      'install'
       'side'
       'artifacts';
     gap: 1.25rem 1.5rem;
@@ -2117,7 +2138,6 @@
       grid-template-columns: minmax(0, 1fr) 19rem;
       grid-template-areas:
         'details side'
-        'install side'
         'artifacts side';
       align-items: start;
     }
@@ -2144,7 +2164,6 @@
   }
 
   .install-section {
-    grid-area: install;
     min-width: 0;
   }
 
