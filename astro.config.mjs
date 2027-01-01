@@ -139,12 +139,16 @@ export default defineConfig({
         Head: "./src/components/Head.astro",
         Header: "./src/components/Header.astro",
         Footer: "./src/components/Footer.astro",
+        // 在页面范围上标出所属分区，让 tokens.css 按分区换强调色。
+        PageFrame: "./src/components/PageFrame.astro",
       },
       customCss: [
         "@fontsource-variable/noto-sans-sc/wght.css",
         "@fontsource-variable/noto-serif-sc/wght.css",
         "@fontsource-variable/cascadia-code/wght.css",
-        "./src/styles/custom.css",
+        "./src/styles/tokens.css",
+        "./src/styles/base.css",
+        "./src/styles/components.css",
       ],
       sidebar: [
         {

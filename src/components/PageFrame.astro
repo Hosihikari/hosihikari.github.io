@@ -1,0 +1,15 @@
+---
+// 在页面范围上标出所属一级分区，供 tokens.css 切换强调色。
+import Default from "@astrojs/starlight/components/PageFrame.astro";
+
+const match = Astro.url.pathname.match(/^\/(?:zh\/)?(framework|projection|seiko)(?:\/|$)/);
+const section = match?.[1];
+---
+
+<div class="section-scope" data-section={section}>
+  <Default>
+    <slot name="header" slot="header" />
+    <slot name="sidebar" slot="sidebar" />
+    <slot />
+  </Default>
+</div>
