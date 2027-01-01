@@ -1,0 +1,161 @@
+/* 设计 token：颜色、字体与强调色。组件样式只引用这里的变量。
+   强调色默认是梅红（framework 与无分区页面）；projection 和 seiko
+   在各自的页面范围内换色，见本文件末尾。 */
+
+:root {
+  --sl-font-sans:
+    "Noto Sans SC Variable", "Noto Sans SC", "Source Han Sans SC", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans", sans-serif;
+  --sl-font: var(--sl-font-sans);
+  --sl-font-serif:
+    "Noto Serif SC Variable", "Noto Serif SC", "Source Han Serif SC", "Source Han Serif CJK SC",
+    "Songti SC", SimSun, Georgia, serif;
+  --sl-font-mono:
+    "Cascadia Code Variable", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas,
+    monospace;
+
+  /* 品牌基色：墨、纸、金、梅红。 */
+  --hf-ink: oklch(26.702% 0.066 339.5);
+  --hf-ink-soft: oklch(43.399% 0.07 341.444);
+  --hf-paper: oklch(98.73% 0.01 72.664);
+  --hf-lilac: oklch(94.287% 0.025 319.875);
+  --hf-magenta: oklch(51.263% 0.188 338.733);
+  --hf-magenta-deep: oklch(41.18% 0.149 338.164);
+  --hf-gold: oklch(85.294% 0.152 89.407);
+  --hf-border: oklch(90.282% 0.03 334.42);
+
+  /* 语义：文字与表面装饰。 */
+  --hf-text-soft: var(--hf-ink-soft);
+  --hf-surface-dot: color-mix(in oklab, var(--hf-ink) 6%, transparent);
+
+  /* 强调色：默认梅红；分区在文件末尾覆盖。 */
+  --hf-accent: var(--hf-magenta);
+  --hf-accent-deep: var(--hf-magenta-deep);
+  --hf-accent-low: oklch(92.863% 0.036 332.889);
+  --hf-accent-high: var(--hf-magenta-deep);
+  --hf-accent-solid: var(--hf-magenta);
+  --hf-accent-solid-hover: var(--hf-magenta-deep);
+  --hf-accent-on: var(--hf-paper);
+
+  /* 在同一个元素上解析的别名；分区范围内会重新声明。 */
+  --sl-color-accent: var(--hf-accent);
+  --sl-color-accent-low: var(--hf-accent-low);
+  --sl-color-accent-high: var(--hf-accent-high);
+  --sl-color-text-accent: var(--hf-accent);
+  --hf-code-border: color-mix(in oklab, var(--hf-accent) 18%, transparent);
+
+  --pagefind-ui-border-radius: 0;
+  --pagefind-ui-image-border-radius: 0;
+}
+
+/* 浅色 */
+:root[data-theme="light"] {
+  --background: var(--hf-paper);
+  --foreground: var(--hf-ink);
+  --sl-color-bg: var(--hf-paper);
+  --sl-color-text: var(--hf-ink);
+  --sl-color-white: var(--hf-ink);
+  --sl-color-black: var(--hf-paper);
+  --sl-color-gray-1: oklch(23.125% 0.06 339.964);
+  --sl-color-gray-2: oklch(43.399% 0.07 341.444);
+  --sl-color-gray-3: oklch(54.592% 0.066 343.738);
+  --sl-color-gray-4: oklch(65% 0.05 340);
+  --sl-color-gray-5: oklch(75.761% 0.048 339.88);
+  --sl-color-gray-6: var(--hf-border);
+  --sl-color-gray-7: oklch(97.548% 0.016 341.386);
+  --sl-color-bg-nav: var(--hf-paper);
+  --sl-color-bg-sidebar: var(--hf-paper);
+  --sl-color-bg-inline-code: oklch(95.698% 0.016 335.058);
+  --sl-color-hairline: var(--hf-border);
+  --sl-color-hairline-light: var(--hf-border);
+  --sl-color-hairline-shade: var(--hf-border);
+  --sl-color-backdrop-overlay: oklch(26.702% 0.066 339.5 / 0.55);
+}
+
+/* 深色 */
+:root[data-theme="dark"] {
+  --background: oklch(18.985% 0.031 305.032);
+  --foreground: oklch(95.948% 0.016 328.775);
+  --sl-color-bg: oklch(18.985% 0.031 305.032);
+  --sl-color-text: oklch(95.948% 0.016 328.775);
+  --sl-color-white: oklch(95.948% 0.016 328.775);
+  --sl-color-black: oklch(18.985% 0.031 305.032);
+  --sl-color-gray-1: oklch(97.425% 0.011 330.144);
+  --sl-color-gray-2: oklch(88.581% 0.036 321.605);
+  --sl-color-gray-3: oklch(75.533% 0.052 316.487);
+  --sl-color-gray-4: oklch(61.568% 0.064 312.226);
+  --sl-color-gray-5: oklch(42.69% 0.067 311.388);
+  --sl-color-gray-6: oklch(29.891% 0.057 309.355);
+  --sl-color-gray-7: oklch(22.42% 0.041 308.684);
+
+  --hf-accent: oklch(80.399% 0.119 318.829);
+  --hf-accent-deep: oklch(86% 0.1 318);
+  --hf-accent-low: oklch(29.251% 0.081 315.447);
+  --hf-accent-high: oklch(92.985% 0.048 320.61);
+  --hf-accent-solid: oklch(57.753% 0.223 333.104);
+  --hf-accent-solid-hover: oklch(51.263% 0.188 338.733);
+  --hf-accent-on: var(--hf-paper);
+
+  --hf-text-soft: oklch(83.09% 0.039 319.166);
+  --hf-surface-dot: color-mix(in oklab, var(--sl-color-white) 6%, transparent);
+  --hf-code-border: color-mix(in oklab, var(--hf-accent) 24%, transparent);
+
+  --sl-color-bg-nav: oklch(18.985% 0.031 305.032);
+  --sl-color-bg-sidebar: oklch(18.985% 0.031 305.032);
+  --sl-color-bg-inline-code: oklch(23.42% 0.05 306.93);
+  --sl-color-hairline: oklch(31.094% 0.062 309.683);
+  --sl-color-hairline-light: oklch(31.094% 0.062 309.683);
+  --sl-color-hairline-shade: oklch(31.094% 0.062 309.683);
+  --sl-color-backdrop-overlay: oklch(0% 0 0 / 0.6);
+}
+
+/* 分区强调色：页面范围由 src/components/PageFrame.astro 标出。 */
+
+.section-scope[data-section="projection"] {
+  --hf-accent: oklch(48% 0.19 286);
+  --hf-accent-deep: oklch(39% 0.16 286);
+  --hf-accent-low: oklch(93% 0.035 286);
+  --hf-accent-high: oklch(39% 0.16 286);
+  --hf-accent-solid: oklch(50% 0.2 286);
+  --hf-accent-solid-hover: oklch(43% 0.18 286);
+}
+
+:root[data-theme="dark"] .section-scope[data-section="projection"] {
+  --hf-accent: oklch(80% 0.115 288);
+  --hf-accent-deep: oklch(86% 0.1 288);
+  --hf-accent-low: oklch(30% 0.08 288);
+  --hf-accent-high: oklch(92% 0.045 288);
+  --hf-accent-solid: oklch(55% 0.2 287);
+  --hf-accent-solid-hover: oklch(49% 0.19 287);
+}
+
+.section-scope[data-section="seiko"] {
+  --hf-accent: oklch(46% 0.095 195);
+  --hf-accent-deep: oklch(37% 0.085 195);
+  --hf-accent-low: oklch(93.5% 0.03 195);
+  --hf-accent-high: oklch(37% 0.085 195);
+  --hf-accent-solid: oklch(47% 0.1 195);
+  --hf-accent-solid-hover: oklch(39% 0.09 195);
+}
+
+:root[data-theme="dark"] .section-scope[data-section="seiko"] {
+  --hf-accent: oklch(79% 0.1 190);
+  --hf-accent-deep: oklch(85% 0.09 190);
+  --hf-accent-low: oklch(29% 0.05 190);
+  --hf-accent-high: oklch(92% 0.04 190);
+  --hf-accent-solid: oklch(52% 0.095 195);
+  --hf-accent-solid-hover: oklch(45% 0.09 195);
+}
+
+/* 分区范围内重新声明别名，让 Starlight 自带的强调色变量跟着分区走。 */
+.section-scope[data-section] {
+  --sl-color-accent: var(--hf-accent);
+  --sl-color-accent-low: var(--hf-accent-low);
+  --sl-color-accent-high: var(--hf-accent-high);
+  --sl-color-text-accent: var(--hf-accent);
+  --hf-code-border: color-mix(in oklab, var(--hf-accent) 18%, transparent);
+}
+
+:root[data-theme="dark"] .section-scope[data-section] {
+  --hf-code-border: color-mix(in oklab, var(--hf-accent) 24%, transparent);
+}

@@ -1,141 +1,5 @@
-/* 星光框架的站点样式。这里只覆盖 Starlight 自己的 DOM，不依赖任何主题包。 */
-
-:root {
-  --sl-font-sans:
-    "Noto Sans SC Variable", "Noto Sans SC", "Source Han Sans SC", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans", sans-serif;
-  --sl-font: var(--sl-font-sans);
-  --sl-font-serif:
-    "Noto Serif SC Variable", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC",
-    "Songti SC", SimSun, Georgia, serif;
-  --sl-font-mono:
-    "Cascadia Code Variable", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas,
-    monospace;
-
-  --hf-ink: oklch(26.702% 0.066 339.5);
-  --hf-ink-soft: oklch(43.399% 0.07 341.444);
-  --hf-paper: oklch(98.73% 0.01 72.664);
-  --hf-lilac: oklch(94.287% 0.025 319.875);
-  --hf-magenta: oklch(51.263% 0.188 338.733);
-  --hf-magenta-deep: oklch(41.18% 0.149 338.164);
-  --hf-gold: oklch(85.294% 0.152 89.407);
-  --hf-border: oklch(90.282% 0.03 334.42);
-  --hf-code-border: color-mix(in oklab, var(--hf-magenta) 18%, transparent);
-
-  --sl-color-accent: var(--hf-magenta);
-  --sl-color-accent-low: oklch(92.863% 0.036 332.889);
-  --sl-color-accent-high: var(--hf-magenta-deep);
-  --sl-color-text-accent: var(--hf-magenta);
-
-  --pagefind-ui-border-radius: 0;
-  --pagefind-ui-image-border-radius: 0;
-}
-
-/* 浅色 */
-:root[data-theme="light"] {
-  --background: var(--hf-paper);
-  --foreground: var(--hf-ink);
-  --sl-color-bg: var(--hf-paper);
-  --sl-color-text: var(--hf-ink);
-  --sl-color-white: var(--hf-ink);
-  --sl-color-black: var(--hf-paper);
-  --sl-color-gray-1: oklch(23.125% 0.06 339.964);
-  --sl-color-gray-2: oklch(43.399% 0.07 341.444);
-  --sl-color-gray-3: oklch(54.592% 0.066 343.738);
-  --sl-color-gray-4: oklch(65% 0.05 340);
-  --sl-color-gray-5: oklch(75.761% 0.048 339.88);
-  --sl-color-gray-6: var(--hf-border);
-  --sl-color-gray-7: oklch(97.548% 0.016 341.386);
-  --sl-color-bg-nav: var(--hf-paper);
-  --sl-color-bg-sidebar: var(--hf-paper);
-  --sl-color-bg-inline-code: oklch(95.698% 0.016 335.058);
-  --sl-color-hairline: var(--hf-border);
-  --sl-color-hairline-light: var(--hf-border);
-  --sl-color-hairline-shade: var(--hf-border);
-  --sl-color-backdrop-overlay: oklch(26.702% 0.066 339.5 / 0.55);
-}
-
-/* 深色 */
-:root[data-theme="dark"] {
-  --background: oklch(18.985% 0.031 305.032);
-  --foreground: oklch(95.948% 0.016 328.775);
-  --sl-color-bg: oklch(18.985% 0.031 305.032);
-  --sl-color-text: oklch(95.948% 0.016 328.775);
-  --sl-color-white: oklch(95.948% 0.016 328.775);
-  --sl-color-black: oklch(18.985% 0.031 305.032);
-  --sl-color-gray-1: oklch(97.425% 0.011 330.144);
-  --sl-color-gray-2: oklch(88.581% 0.036 321.605);
-  --sl-color-gray-3: oklch(75.533% 0.052 316.487);
-  --sl-color-gray-4: oklch(61.568% 0.064 312.226);
-  --sl-color-gray-5: oklch(42.69% 0.067 311.388);
-  --sl-color-gray-6: oklch(29.891% 0.057 309.355);
-  --sl-color-gray-7: oklch(22.42% 0.041 308.684);
-  --sl-color-accent: oklch(80.399% 0.119 318.829);
-  --sl-color-accent-low: oklch(29.251% 0.081 315.447);
-  --sl-color-accent-high: oklch(92.985% 0.048 320.61);
-  --sl-color-text-accent: oklch(80.399% 0.119 318.829);
-  --sl-color-bg-nav: oklch(18.985% 0.031 305.032);
-  --sl-color-bg-sidebar: oklch(18.985% 0.031 305.032);
-  --sl-color-bg-inline-code: oklch(23.42% 0.05 306.93);
-  --sl-color-hairline: oklch(31.094% 0.062 309.683);
-  --sl-color-hairline-light: oklch(31.094% 0.062 309.683);
-  --sl-color-hairline-shade: oklch(31.094% 0.062 309.683);
-  --sl-color-backdrop-overlay: oklch(0% 0 0 / 0.6);
-  --hf-code-border: oklch(80.399% 0.119 318.829 / 0.24);
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-}
-
-::selection {
-  background: color-mix(in oklab, var(--hf-magenta) 28%, transparent);
-  color: var(--foreground);
-}
-
-/* 方角：Starlight 自带的圆角全部清零 */
-
-.sl-link-button,
-.sl-badge,
-.sl-link-card,
-.card,
-.card .icon,
-code,
-.pagination-links a,
-.sidebar a,
-nav[aria-labelledby="starlight__on-this-page"] a,
-nav[aria-labelledby="starlight__on-this-page--mobile"] a,
-nav[aria-labelledby="starlight__on-this-page--mobile"] .toggle,
-site-search dialog,
-site-search button[data-open-modal],
-site-search button[data-open-modal] > kbd,
-button[popovertarget="starlight__sidebar"] {
-  border-radius: 0;
-}
-
-.sl-steps > li::before {
-  border-radius: 0;
-}
-
-starlight-file-tree .highlight {
-  border-radius: 0;
-}
-
-/* 代码框的圆角是「设定值 + 边框宽度」，抵消边框才真正是 0。 */
-.expressive-code {
-  --ec-brdRad: -1px;
-  --ec-frm-edTabBrdRad: -1px;
-}
-
-#starlight__search {
-  --sl-search-corners: 0;
-}
-
-/* 浏览页是交互控件，正文列沿用无侧栏时的宽度，而不是文档的 45rem。 */
-main:has(.sei-browser) {
-  --sl-content-width: 67.5rem;
-}
+/* 组件样式：顶栏、hero、按钮、吉祥物、卡片与页脚。
+   颜色都取自 tokens.css；强调色跟随当前分区。 */
 
 /* 顶栏 */
 
@@ -185,15 +49,12 @@ header.header {
   white-space: nowrap;
 }
 
-.header-nav a:hover {
+.header-nav a:hover,
+.header-nav a:focus-visible {
   color: var(--sl-color-text-accent);
-}
-
-/* 正文链接 */
-
-.sl-markdown-content a:not([class]) {
-  color: var(--sl-color-text-accent);
-  text-decoration-color: color-mix(in oklab, var(--sl-color-text-accent) 55%, transparent);
+  text-decoration: underline wavy 1px;
+  text-decoration-color: color-mix(in oklab, var(--hf-accent) 70%, transparent);
+  text-underline-offset: 0.35em;
 }
 
 /* hero */
@@ -213,16 +74,16 @@ header.header {
     ),
     radial-gradient(
       42% 48% at 12% 16%,
-      color-mix(in oklab, var(--hf-magenta) 13%, transparent),
+      color-mix(in oklab, var(--hf-accent) 13%, transparent),
       transparent 74%
     ),
     linear-gradient(
       135deg,
       var(--hf-paper) 0%,
-      oklch(97.138% 0.018 342.021) 48%,
-      oklch(94.52% 0.028 311.315) 100%
+      color-mix(in oklab, var(--hf-paper) 80%, var(--hf-accent-low)) 48%,
+      color-mix(in oklab, var(--hf-paper) 55%, var(--hf-accent-low)) 100%
     );
-  box-shadow: 0 24px 60px -40px color-mix(in oklab, var(--hf-magenta-deep) 55%, transparent);
+  box-shadow: 0 24px 60px -40px color-mix(in oklab, var(--hf-accent-deep) 55%, transparent);
 }
 
 [data-has-hero] .hero::before {
@@ -235,7 +96,7 @@ header.header {
   background-image:
     radial-gradient(
       circle,
-      color-mix(in oklab, var(--hf-magenta) 26%, transparent) 1px,
+      color-mix(in oklab, var(--hf-accent) 26%, transparent) 1px,
       transparent 1.6px
     ),
     radial-gradient(
@@ -293,16 +154,16 @@ header.header {
 }
 
 .sl-link-button.primary {
-  border-color: var(--hf-magenta);
-  background: var(--hf-magenta);
-  color: oklch(98.73% 0.01 72.664);
-  box-shadow: 0 12px 24px -14px oklch(41.18% 0.149 338.164 / 0.65);
+  border-color: var(--hf-accent-solid);
+  background: var(--hf-accent-solid);
+  color: var(--hf-accent-on);
+  box-shadow: 0 12px 24px -14px color-mix(in oklab, var(--hf-accent-solid-hover) 65%, transparent);
 }
 
 .sl-link-button.primary:hover {
-  border-color: var(--hf-magenta-deep);
-  background: var(--hf-magenta-deep);
-  color: oklch(98.73% 0.01 72.664);
+  border-color: var(--hf-accent-solid-hover);
+  background: var(--hf-accent-solid-hover);
+  color: var(--hf-accent-on);
   transform: translateY(-1px);
 }
 
@@ -313,7 +174,7 @@ header.header {
 }
 
 .sl-link-button.secondary:hover {
-  border-color: var(--hf-magenta);
+  border-color: var(--hf-accent);
   background: var(--hf-paper);
   color: var(--hf-ink);
   transform: translateY(-1px);
@@ -346,7 +207,7 @@ header.header {
   background: radial-gradient(
     circle,
     color-mix(in oklab, var(--hf-gold) 40%, transparent),
-    color-mix(in oklab, var(--hf-magenta) 18%, transparent) 45%,
+    color-mix(in oklab, var(--hf-accent) 18%, transparent) 45%,
     transparent 70%
   );
   filter: blur(18px);
@@ -462,9 +323,9 @@ header.header {
 /* 卡片 */
 
 .card {
-  border: 1px solid color-mix(in oklab, var(--hf-magenta) 13%, transparent);
-  background: color-mix(in oklab, var(--hf-paper) 80%, var(--hf-lilac));
-  box-shadow: 0 14px 30px -26px color-mix(in oklab, var(--hf-magenta-deep) 45%, transparent);
+  border: 1px solid color-mix(in oklab, var(--hf-accent) 13%, transparent);
+  background: color-mix(in oklab, var(--hf-paper) 80%, var(--hf-accent-low));
+  box-shadow: 0 14px 30px -26px color-mix(in oklab, var(--hf-accent-deep) 45%, transparent);
   transition:
     transform 180ms ease,
     border-color 180ms ease,
@@ -472,8 +333,8 @@ header.header {
 }
 
 .card:hover {
-  border-color: color-mix(in oklab, var(--hf-magenta) 38%, transparent);
-  box-shadow: 0 20px 34px -24px color-mix(in oklab, var(--hf-magenta-deep) 35%, transparent);
+  border-color: color-mix(in oklab, var(--hf-accent) 38%, transparent);
+  box-shadow: 0 20px 34px -24px color-mix(in oklab, var(--hf-accent-deep) 35%, transparent);
   transform: translateY(-2px);
 }
 
@@ -513,7 +374,7 @@ header.header {
 .licence {
   margin: 0;
   padding: 0 1.5rem 2.5rem;
-  color: var(--hf-ink-soft);
+  color: var(--hf-text-soft);
   font-size: var(--sl-text-sm);
   text-align: center;
 }
@@ -531,7 +392,7 @@ header.header {
 .licence a:focus-visible {
   color: var(--sl-color-text-accent);
   text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--hf-magenta) 55%, transparent);
+  text-decoration-color: color-mix(in oklab, var(--hf-accent) 55%, transparent);
 }
 
 .licence-credit {
@@ -546,30 +407,6 @@ header.header {
   color: var(--sl-color-orange);
 }
 
-[data-theme="dark"] .licence {
-  color: oklch(75.533% 0.052 316.487);
-}
-
-/* 标题用衬线体 */
-
-main h1,
-.sl-markdown-content :is(h1, h2, h3) {
-  font-family: var(--sl-font-serif);
-}
-
-[data-has-hero] .sl-markdown-content h2 {
-  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
-  font-weight: 750;
-  letter-spacing: -0.03em;
-}
-
-/* 侧边栏当前页 */
-
-.sidebar-content a[aria-current="page"] {
-  background: var(--hf-magenta);
-  color: oklch(98.73% 0.01 72.664);
-}
-
 /* 深色覆盖 */
 
 [data-theme="dark"][data-has-hero] .hero {
@@ -582,14 +419,14 @@ main h1,
     ),
     radial-gradient(
       42% 48% at 12% 16%,
-      color-mix(in oklab, var(--hf-magenta) 22%, transparent),
+      color-mix(in oklab, var(--hf-accent) 22%, transparent),
       transparent 74%
     ),
     linear-gradient(
       135deg,
-      oklch(18.985% 0.031 305.032) 0%,
-      oklch(22.019% 0.051 310.488) 52%,
-      oklch(24.697% 0.06 313.477) 100%
+      var(--background) 0%,
+      color-mix(in oklab, var(--background) 80%, var(--hf-accent-low)) 52%,
+      color-mix(in oklab, var(--background) 65%, var(--hf-accent-low)) 100%
     );
   box-shadow: 0 24px 60px -40px oklch(0% 0 0 / 0.6);
 }
@@ -599,7 +436,7 @@ main h1,
   background-image:
     radial-gradient(
       circle,
-      color-mix(in oklab, oklch(80.399% 0.119 318.829) 32%, transparent) 1px,
+      color-mix(in oklab, var(--hf-accent) 32%, transparent) 1px,
       transparent 1.6px
     ),
     radial-gradient(
@@ -614,43 +451,32 @@ main h1,
 }
 
 [data-theme="dark"][data-has-hero] .hero .tagline {
-  color: oklch(83.09% 0.039 319.166);
-}
-
-[data-theme="dark"] .sl-link-button.primary {
-  border-color: oklch(57.753% 0.223 333.104);
-  background: oklch(57.753% 0.223 333.104);
-  color: oklch(98.73% 0.01 72.664);
-}
-
-[data-theme="dark"] .sl-link-button.primary:hover {
-  border-color: oklch(51.263% 0.188 338.733);
-  background: oklch(51.263% 0.188 338.733);
+  color: var(--hf-text-soft);
 }
 
 [data-theme="dark"] .sl-link-button.secondary {
-  background: oklch(18.985% 0.031 305.032 / 0.72);
+  background: color-mix(in oklab, var(--background) 72%, transparent);
   color: var(--hf-paper);
 }
 
 [data-theme="dark"] .sl-link-button.secondary:hover {
-  border-color: oklch(80.399% 0.119 318.829);
-  background: oklch(22.42% 0.041 308.684);
+  border-color: var(--hf-accent);
+  background: var(--sl-color-gray-7);
   color: var(--hf-paper);
 }
 
 [data-theme="dark"] .card {
-  border-color: oklch(31.094% 0.062 309.683);
-  background: oklch(21.142% 0.041 308.541);
+  border-color: color-mix(in oklab, var(--hf-accent) 26%, transparent);
+  background: color-mix(in oklab, oklch(21.142% 0.041 308.541) 90%, var(--hf-accent-low));
   box-shadow: 0 14px 30px -26px oklch(0% 0 0 / 0.7);
 }
 
 [data-theme="dark"] .card:hover {
-  border-color: oklch(80.399% 0.119 318.829 / 0.45);
+  border-color: color-mix(in oklab, var(--hf-accent) 45%, transparent);
 }
 
 [data-theme="dark"] .mascot-credit {
-  color: oklch(75.533% 0.052 316.487);
+  color: var(--hf-text-soft);
 }
 
 [data-theme="dark"] .mascot-code {
@@ -658,7 +484,7 @@ main h1,
 }
 
 [data-theme="dark"] .mascot-code code {
-  color: oklch(83.09% 0.039 319.166);
+  color: var(--hf-text-soft);
 }
 
 @media (max-width: 50rem) {

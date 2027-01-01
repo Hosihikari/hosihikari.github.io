@@ -1,0 +1,92 @@
+/* 基础样式：纸面、方角、正文排版与链接。 */
+
+body {
+  background-color: var(--background);
+  background-image: radial-gradient(
+    circle,
+    var(--hf-surface-dot) 0.55px,
+    transparent 0.75px
+  );
+  background-size: 18px 18px;
+  color: var(--foreground);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--hf-accent) 28%, transparent);
+  color: var(--foreground);
+}
+
+/* 方角：Starlight 自带的圆角全部清零 */
+
+.sl-link-button,
+.sl-badge,
+.sl-link-card,
+.card,
+.card .icon,
+code,
+.pagination-links a,
+.sidebar a,
+nav[aria-labelledby="starlight__on-this-page"] a,
+nav[aria-labelledby="starlight__on-this-page--mobile"] a,
+nav[aria-labelledby="starlight__on-this-page--mobile"] .toggle,
+site-search dialog,
+site-search button[data-open-modal],
+site-search button[data-open-modal] > kbd,
+button[popovertarget="starlight__sidebar"] {
+  border-radius: 0;
+}
+
+.sl-steps > li::before {
+  border-radius: 0;
+}
+
+starlight-file-tree .highlight {
+  border-radius: 0;
+}
+
+/* 代码框的圆角是「设定值 + 边框宽度」，抵消边框才真正是 0。 */
+.expressive-code {
+  --ec-brdRad: -1px;
+  --ec-frm-edTabBrdRad: -1px;
+}
+
+#starlight__search {
+  --sl-search-corners: 0;
+}
+
+/* 浏览页是交互控件，正文列沿用无侧栏时的宽度，而不是文档的 45rem。 */
+main:has(.sei-browser) {
+  --sl-content-width: 67.5rem;
+}
+
+/* 正文链接：悬停时像荧光笔划过。 */
+
+.sl-markdown-content a:not([class]) {
+  color: var(--sl-color-text-accent);
+  text-decoration-color: color-mix(in oklab, var(--sl-color-text-accent) 55%, transparent);
+  transition: background 140ms ease;
+}
+
+.sl-markdown-content a:not([class]):hover {
+  background: color-mix(in oklab, var(--hf-accent) 12%, transparent);
+}
+
+/* 标题用衬线体 */
+
+main h1,
+.sl-markdown-content :is(h1, h2, h3) {
+  font-family: var(--sl-font-serif);
+}
+
+[data-has-hero] .sl-markdown-content h2 {
+  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+/* 侧边栏当前页 */
+
+.sidebar-content a[aria-current="page"] {
+  background: var(--hf-accent-solid);
+  color: var(--hf-accent-on);
+}
